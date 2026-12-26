@@ -36,6 +36,13 @@ go run _examples/plot.go  # or a single one
 Because `_examples/` is excluded from `./...`, CI compiles each example individually with
 `go vet <file>`. Do the same locally when you touch an example.
 
+### Running full-screen examples from a script or an agent
+
+Examples take over the terminal, so they are awkward to drive from a non-interactive
+shell. [Developing termui with Rex](docs/developing-with-rex.md) shows how to run an
+example inside a Rex session, capture the rendered screen, send it keys, and confirm
+it exited.
+
 ## Pull requests
 
 1. **For anything larger than a bug fix, open an issue first.** Describe the problem and
