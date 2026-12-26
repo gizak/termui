@@ -66,3 +66,19 @@ jobs:
           if [ -n "$unformatted" ]; then
             echo "gofmt needed on:"; echo "$unformatted"; exit 1
           fi
+
+  # Examples are full-screen TUIs, so type-checking them is not enough: run
+  # each one in a tmux pane, check it rendered, quit it with q, and check
+  # the exit status. Same script contributors run with `make smoke`.
+  smoke:
+    name: Example smoke test (tmux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Install tmux
+        run: command -v tmux >/dev/null || sudo apt-get install -y tmux
+      - name: Run every example
+        run: scripts/smoke.sh
