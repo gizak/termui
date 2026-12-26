@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest a new widget, option, or capability
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and why can't you do it with termui today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the API or behaviour look like? An ASCII sketch of the desired rendering helps.
+    validations:
+      required: true
+
+  - type: input
+    id: widget
+    attributes:
+      label: Affected widget or area
+      description: e.g. Table, Plot, Grid, events, Block
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
