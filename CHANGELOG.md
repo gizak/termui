@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Plot now honors `DrawLeft` for dot and braille markers, keeping the latest
+  samples visible at the right edge as data grows [#212]
+
 ## [3.2.0] - 2026-12-27
 
 First release since 3.1.0 (July 2019). It includes everything merged to `master` in the
@@ -168,3 +173,4 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#337]: https://github.com/gizak/termui/pull/337
 [#327]: https://github.com/gizak/termui/pull/327
 [#288]: https://github.com/gizak/termui/pull/288
+[#212]: https://github.com/gizak/termui/issues/212
