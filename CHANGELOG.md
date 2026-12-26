@@ -6,6 +6,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-27
+
+First release since 3.1.0 (July 2019). It includes everything merged to `master` in the
+meantime and a tooling overhaul; there are no breaking API changes.
+
+### Added
+
+- CI: GitHub Actions builds, vets, tests and gofmt-checks every push and pull request on
+  Linux, macOS and Windows, on the minimum supported Go and the latest release, and
+  smoke-tests every example under tmux [#345]
+- `scripts/smoke.sh` (`make smoke`): runs each example headlessly, checks that it rendered,
+  quits it with `q` and checks the exit status [#345]
+- `Sparkline.MaxHeight` caps the height of a sparkline's bars [#327]
+- Contributing guide, issue and pull request templates, security policy and code of
+  conduct [#345]
+- Guide for driving the examples from [Rex](docs/developing-with-rex.md) [#345]
+
+### Changed
+
+- Minimum Go version is now 1.19, the version shipped by Debian oldstable (was 1.15) [#345]
+- Dependencies updated: `go-runewidth` v0.0.15, `go-wordwrap` v1.0.1, `termbox-go` v1.1.1,
+  `uniseg` v0.4.4 [#327]
+- Source tree moved from the `v3/` subdirectory to the repository root; the import path is
+  unchanged [#288]
+- README rewritten: badges, current requirements and release model, pkg.go.dev link [#345]
+
+### Fixed
+
+- `BarChart` no longer draws incorrectly when a value is negative [#337]
+- Malformed build constraint in the `tree` example; all build tags now carry a `//go:build`
+  line [#345]
+
+### Removed
+
+- `_scripts/copyright_header.py`, which targeted directories that no longer exist [#345]
+
 ## [3.1.0] - 2019-07-15
 
 ### Added
@@ -124,6 +160,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [#237]: https://github.com/gizak/termui/pull/237
 [#126]: https://github.com/gizak/termui/pull/126
 
-[Unreleased]: https://github.com/gizak/termui/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/gizak/termui/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/gizak/termui/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/gizak/termui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/gizak/termui/compare/v2.3.0...v3.0.0
+[#345]: https://github.com/gizak/termui/pull/345
+[#337]: https://github.com/gizak/termui/pull/337
+[#327]: https://github.com/gizak/termui/pull/327
+[#288]: https://github.com/gizak/termui/pull/288
