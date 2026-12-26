@@ -10,7 +10,8 @@ import (
 	. "github.com/gizak/termui/v3"
 )
 
-/*Table is like:
+/*
+Table is like:
 ┌ Awesome Table ───────────────────────────────────────────────┐
 │  Col0          | Col1 | Col2 | Col3  | Col4  | Col5  | Col6  |
 │──────────────────────────────────────────────────────────────│

@@ -1,0 +1,51 @@
+name: Bug report
+description: Report a rendering, layout, event, or build problem
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, and what you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A small Go program, or a modification of an example in `_examples/`, that demonstrates the problem.
+      render: go
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Output / screenshot
+      description: Paste the terminal output or attach a screenshot or GIF.
+
+  - type: input
+    id: version
+    attributes:
+      label: termui version
+      description: Tag, commit, or the output of `go list -m github.com/gizak/termui/v3`
+      placeholder: v3.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: go
+    attributes:
+      label: Go version
+      placeholder: go1.24 linux/amd64
+    validations:
+      required: true
+
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal / OS
+      description: 'Terminal emulator and OS, e.g. "kitty 0.42 on macOS 15" or "Windows Terminal on Windows 11"'
+    validations:
+      required: true
