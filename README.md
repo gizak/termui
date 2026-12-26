@@ -1,16 +1,18 @@
 # termui
 
-[<img src="./_assets/demo.gif" alt="demo cast under osx 10.10; Terminal.app; Menlo Regular 12pt.)" width="100%">](./_examples/demo.go)
+[![CI](https://github.com/gizak/termui/actions/workflows/ci.yml/badge.svg)](https://github.com/gizak/termui/actions/workflows/ci.yml)
+[![Go Report Card](https://goreportcard.com/badge/github.com/gizak/termui/v3)](https://goreportcard.com/report/github.com/gizak/termui/v3)
+[![Go Reference](https://pkg.go.dev/badge/github.com/gizak/termui/v3.svg)](https://pkg.go.dev/github.com/gizak/termui/v3)
+[![Release](https://img.shields.io/github/v/release/gizak/termui.svg)](https://github.com/gizak/termui/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-termui is a cross-platform and fully-customizable terminal dashboard and widget library built on top of [termbox-go](https://github.com/nsf/termbox-go). It is inspired by [blessed-contrib](https://github.com/yaronn/blessed-contrib) and [tui-rs](https://github.com/fdehau/tui-rs) and written purely in Go.
+[<img src="./_assets/demo.gif" alt="demo cast under osx 10.10; Terminal.app; Menlo Regular 12pt." width="100%">](./_examples/demo.go)
 
-## Note
+termui is a cross-platform and fully-customizable terminal dashboard and widget library written purely in Go, built on [termbox-go](https://github.com/nsf/termbox-go). It is inspired by [blessed-contrib](https://github.com/yaronn/blessed-contrib) and [ratatui](https://github.com/ratatui/ratatui).
 
-Please be aware that due to my fluctuating availability, the frequency of updates to this project may not always follow a consistent schedule. I would like to invite potential maintainers to contribute to this project. If you are interested in becoming a maintainer, please do not hesitate to reach out to me.
+## Status
 
-## Versions
-
-termui is currently compatible with Go 1.15 (as in go.mod) and above (tracking the Debian's [oldstable](https://wiki.debian.org/DebianReleases)). Please use the version-numbered branch as stable release. The new changes will be pushed to master branch first and then merge to version branch.
+Active. **v3** is the current major version (`github.com/gizak/termui/v3`) and receives bug-fix releases. The next major, **v4**, will replace termbox-go with [tcell](https://github.com/gdamore/tcell) for truecolor and better terminal support, under the `/v4` import path. Contributions and additional maintainers are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Features
 
@@ -20,15 +22,17 @@ termui is currently compatible with Go 1.15 (as in go.mod) and above (tracking t
 - Keyboard, mouse, and terminal resizing events
 - Colors and styling
 
+## Requirements
+
+Go 1.19 or newer. termui tracks the Go version shipped by the current Debian **oldstable**, which is also the minimum version exercised by CI.
+
 ## Installation
 
-### Go modules
+Go modules handle everything. Import the module with the `/v3` suffix and run `go mod tidy`, or pin the latest release explicitly:
 
-It is not necessary to `go get` termui, since Go will automatically manage any imported dependencies for you. Do note that you have to include `/v3` in the import statements as shown in the 'Hello World' example below.
-
-### Dep
-
-Add with `dep ensure -add github.com/gizak/termui`. With Dep, `/v3` should *not* be included in the import statements.
+```sh
+go get github.com/gizak/termui/v3@latest
+```
 
 ## Hello World
 
@@ -78,11 +82,13 @@ func main() {
 - [Table](./_examples/table.go)
 - [Tabs](./_examples/tabs.go)
 
-Run an example with `go run _examples/{example}.go` or run each example consecutively with `make run-examples`.
+Each example doubles as documentation for its widget and exits on `q`. Run one with `go run _examples/{example}.go`, or all of them in sequence with `make run-examples`.
 
 ## Documentation
 
+- [pkg.go.dev reference](https://pkg.go.dev/github.com/gizak/termui/v3)
 - [wiki](https://github.com/gizak/termui/wiki)
+- [CONTRIBUTING.md](CONTRIBUTING.md) for developing, testing and submitting changes
 
 ## Uses
 
@@ -97,11 +103,12 @@ Run an example with `go run _examples/{example}.go` or run each example consecut
 ## Related Works
 
 - [blessed-contrib](https://github.com/yaronn/blessed-contrib)
+- [bubbletea](https://github.com/charmbracelet/bubbletea)
 - [gocui](https://github.com/jroimartin/gocui)
+- [ratatui](https://github.com/ratatui/ratatui) (Rust)
 - [termdash](https://github.com/mum4k/termdash)
-- [tui-rs](https://github.com/fdehau/tui-rs)
 - [tview](https://github.com/rivo/tview)
 
 ## License
 
-[MIT](http://opensource.org/licenses/MIT)
+[MIT](LICENSE)
