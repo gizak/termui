@@ -13,6 +13,7 @@ reviewers expect from a change. For usage questions, please open a GitHub issue 
 | `drawille/` | Braille canvas helpers used by `Canvas` |
 | `_examples/` | Runnable examples, one `package main` per file. The leading underscore makes the go tool skip this directory |
 | `_test/` | Manual test programs that need a real terminal |
+| `scripts/` | Developer tooling; `smoke.sh` runs every example under tmux (also used by CI) |
 
 ## Development workflow
 
@@ -29,19 +30,33 @@ go vet ./...              # static checks
 go test ./...             # unit tests
 gofmt -l .                # must print nothing
 
-make run-examples         # run every example in sequence
+make run-examples         # run every example in sequence, by hand
 go run _examples/plot.go  # or a single one
+make smoke                # run every example headlessly and check it renders and exits cleanly
 ```
 
 Because `_examples/` is excluded from `./...`, CI compiles each example individually with
-`go vet <file>`. Do the same locally when you touch an example.
+`go vet <file>` and then smoke-tests each one in tmux (below). Do the same locally when you
+touch an example.
 
 ### Running full-screen examples from a script or an agent
 
 Examples take over the terminal, so they are awkward to drive from a non-interactive
-shell. [Developing termui with Rex](docs/developing-with-rex.md) shows how to run an
-example inside a Rex session, capture the rendered screen, send it keys, and confirm
-it exited.
+shell. They run fine inside tmux, which is also how CI exercises them:
+
+```sh
+tmux new-session -d -s termui -x 120 -y 40 'go run _examples/demo.go'
+tmux capture-pane -p -t termui     # what was rendered
+tmux send-keys -t termui q         # every example exits on q (or Ctrl-C)
+```
+
+The session closes by itself when the example exits. `scripts/smoke.sh` automates this
+for every example: it builds each one, runs it in a tmux pane, checks that the expected
+text was rendered, sends `q`, and checks the exit status. Run it with `make smoke`; CI
+runs the same script on every push.
+
+If you use Rex instead of tmux, [Developing termui with Rex](docs/developing-with-rex.md)
+is the equivalent loop.
 
 ## Pull requests
 
@@ -53,8 +68,9 @@ it exited.
 3. **Update `CHANGELOG.md`** under **Unreleased**, following
    [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 4. **Update examples** if they demonstrate the behaviour you changed.
-5. Make sure `gofmt`, `go vet ./...`, and `go test ./...` pass. CI runs the same on
-   Linux, macOS, and Windows, on the minimum supported Go and the latest release.
+5. Make sure `gofmt`, `go vet ./...`, and `go test ./...` pass, and `make smoke` if you
+   touched an example. CI runs the same on Linux, macOS, and Windows, on the minimum
+   supported Go and the latest release.
 
 Commit messages follow a light `type: summary` convention (`feat:`, `fix:`, `docs:`,
 `chore:`, `refactor:`), as seen in `git log`.

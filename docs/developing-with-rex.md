@@ -1,5 +1,9 @@
 # Developing termui with Rex
 
+This is the Rex equivalent of the tmux workflow in
+[CONTRIBUTING.md](../CONTRIBUTING.md#running-full-screen-examples-from-a-script-or-an-agent);
+use whichever multiplexer you have.
+
 termui examples are full-screen TUIs, so build/test them in a Rex session:
 run an example in a tab, read the rendered screen back with `capture`,
 drive it with `send-key`, then verify it exited.
