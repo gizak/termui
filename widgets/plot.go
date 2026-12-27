@@ -30,7 +30,7 @@ type Plot struct {
 	DotMarkerRune   rune
 	PlotType        PlotType
 	HorizontalScale int
-	DrawDirection   DrawDirection // TODO
+	DrawDirection   DrawDirection
 }
 
 const (
@@ -57,6 +57,7 @@ const (
 type DrawDirection uint
 
 const (
+	// DrawLeft anchors the newest sample at the right edge and shows the tail of each series.
 	DrawLeft DrawDirection = iota
 	DrawRight
 )
@@ -76,18 +77,34 @@ func NewPlot() *Plot {
 	}
 }
 
+func (self *Plot) visibleLine(line []float64, area image.Rectangle) ([]float64, int) {
+	if self.DrawDirection != DrawLeft || len(line) == 0 {
+		return line, area.Min.X
+	}
+	if area.Dx() <= 0 || self.HorizontalScale <= 0 {
+		return nil, area.Min.X
+	}
+	// Include the rightmost sample even when the width is not a multiple of the scale.
+	count := 1 + (area.Dx()-1)/self.HorizontalScale
+	if len(line) > count {
+		line = line[len(line)-count:]
+	}
+	return line, area.Max.X - 1 - (len(line)-1)*self.HorizontalScale
+}
+
 func (self *Plot) renderBraille(buf *Buffer, drawArea image.Rectangle, maxVal float64) {
 	canvas := NewCanvas()
 	canvas.Rectangle = drawArea
 
 	switch self.PlotType {
 	case ScatterPlot:
-		for i, line := range self.Data {
+		for i, data := range self.Data {
+			line, startX := self.visibleLine(data, drawArea)
 			for j, val := range line {
 				height := int((val / maxVal) * float64(drawArea.Dy()-1))
 				canvas.SetPoint(
 					image.Pt(
-						(drawArea.Min.X+(j*self.HorizontalScale))*2,
+						(startX+(j*self.HorizontalScale))*2,
 						(drawArea.Max.Y-height-1)*4,
 					),
 					SelectColor(self.LineColors, i),
@@ -95,34 +112,22 @@ func (self *Plot) renderBraille(buf *Buffer, drawArea image.Rectangle, maxVal fl
 			}
 		}
 	case LineChart:
-		for i, line := range self.Data {
-			switch len(line) {
-			case 0:
-				continue
-			case 1:
-				// A line needs two points; a lone point is drawn as one (#282).
-				height := int((line[0] / maxVal) * float64(drawArea.Dy()-1))
-				canvas.SetPoint(
-					image.Pt(drawArea.Min.X*2, (drawArea.Max.Y-height-1)*4),
-					SelectColor(self.LineColors, i),
-				)
-				continue
-			}
-			previousHeight := int((line[1] / maxVal) * float64(drawArea.Dy()-1))
-			for j, val := range line[1:] {
+		for i, data := range self.Data {
+			line, startX := self.visibleLine(data, drawArea)
+			color := SelectColor(self.LineColors, i)
+			var previous image.Point
+			for j, val := range line {
 				height := int((val / maxVal) * float64(drawArea.Dy()-1))
-				canvas.SetLine(
-					image.Pt(
-						(drawArea.Min.X+(j*self.HorizontalScale))*2,
-						(drawArea.Max.Y-previousHeight-1)*4,
-					),
-					image.Pt(
-						(drawArea.Min.X+((j+1)*self.HorizontalScale))*2,
-						(drawArea.Max.Y-height-1)*4,
-					),
-					SelectColor(self.LineColors, i),
-				)
-				previousHeight = height
+				point := image.Pt((startX+j*self.HorizontalScale)*2, (drawArea.Max.Y-height-1)*4)
+				if j > 0 {
+					canvas.SetLine(previous, point, color)
+				}
+				previous = point
+			}
+			// SetLine excludes the right endpoint. Include the newest sample,
+			// even if this is the only point that fits.
+			if len(line) > 0 {
+				canvas.SetPoint(previous, color)
 			}
 		}
 	}
@@ -133,10 +138,11 @@ func (self *Plot) renderBraille(buf *Buffer, drawArea image.Rectangle, maxVal fl
 func (self *Plot) renderDot(buf *Buffer, drawArea image.Rectangle, maxVal float64) {
 	switch self.PlotType {
 	case ScatterPlot:
-		for i, line := range self.Data {
+		for i, data := range self.Data {
+			line, startX := self.visibleLine(data, drawArea)
 			for j, val := range line {
 				height := int((val / maxVal) * float64(drawArea.Dy()-1))
-				point := image.Pt(drawArea.Min.X+(j*self.HorizontalScale), drawArea.Max.Y-1-height)
+				point := image.Pt(startX+(j*self.HorizontalScale), drawArea.Max.Y-1-height)
 				if point.In(drawArea) {
 					buf.SetCell(
 						NewCell(self.DotMarkerRune, NewStyle(SelectColor(self.LineColors, i))),
@@ -146,13 +152,14 @@ func (self *Plot) renderDot(buf *Buffer, drawArea image.Rectangle, maxVal float6
 			}
 		}
 	case LineChart:
-		for i, line := range self.Data {
+		for i, data := range self.Data {
+			line, startX := self.visibleLine(data, drawArea)
 			for j := 0; j < len(line) && j*self.HorizontalScale < drawArea.Dx(); j++ {
 				val := line[j]
 				height := int((val / maxVal) * float64(drawArea.Dy()-1))
 				buf.SetCell(
 					NewCell(self.DotMarkerRune, NewStyle(SelectColor(self.LineColors, i))),
-					image.Pt(drawArea.Min.X+(j*self.HorizontalScale), drawArea.Max.Y-1-height),
+					image.Pt(startX+(j*self.HorizontalScale), drawArea.Max.Y-1-height),
 				)
 			}
 		}
