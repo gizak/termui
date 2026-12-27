@@ -1,0 +1,49 @@
+// Copyright 2026 Zack Guo <zack.y.guo@gmail.com>. All rights reserved.
+// Use of this source code is governed by a MIT license that can
+// be found in the LICENSE file.
+
+package widgets
+
+import (
+	"image"
+	"testing"
+
+	ui "github.com/gizak/termui/v3"
+)
+
+// A row's inline style tags must survive being the selected row: the
+// selected style is the base the tags are parsed on, not a replacement.
+// See issue #248.
+func TestListSelectedRowKeepsInlineStyles(t *testing.T) {
+	l := NewList()
+	l.Rows = []string{
+		"plain [tagged](fg:blue,bg:red) tail",
+		"other [tagged](fg:red) row",
+	}
+	l.SelectedRow = 0
+	l.TextStyle = ui.NewStyle(ui.ColorYellow)
+	l.SelectedRowStyle = ui.NewStyle(ui.ColorWhite, ui.ColorGreen)
+	l.SetRect(0, 0, 40, 4)
+
+	buf := ui.NewBuffer(l.GetRect())
+	l.Draw(buf)
+
+	check := func(x, y int, wantFg, wantBg ui.Color, what string) {
+		t.Helper()
+		got := buf.GetCell(image.Pt(x, y))
+		if got.Style.Fg != wantFg || got.Style.Bg != wantBg {
+			t.Errorf("%s at (%d,%d): got fg=%v bg=%v, want fg=%v bg=%v", what, x, y, got.Style.Fg, got.Style.Bg, wantFg, wantBg)
+		}
+	}
+
+	// Row 0 is selected: its plain text takes the selected style, and the
+	// tagged text keeps the tag's colours. The border leaves one column, so
+	// the row text starts at x=1.
+	check(1, 1, ui.ColorWhite, ui.ColorGreen, "selected row, plain text")
+	check(7, 1, ui.ColorBlue, ui.ColorRed, "selected row, tagged text")
+	check(15, 1, ui.ColorWhite, ui.ColorGreen, "selected row, text after the tag")
+
+	// Row 1 is not selected and is unaffected.
+	check(1, 2, ui.ColorYellow, ui.ColorClear, "unselected row, plain text")
+	check(7, 2, ui.ColorRed, ui.ColorClear, "unselected row, tagged text")
+}

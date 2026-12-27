@@ -44,15 +44,19 @@ func (self *List) Draw(buf *Buffer) {
 
 	// draw rows
 	for row := self.topRow; row < len(self.Rows) && point.Y < self.Inner.Max.Y; row++ {
-		cells := ParseStyles(self.Rows[row], self.TextStyle)
+		// Inline style tags are parsed on top of the row's style, so the
+		// selected row keeps its tagged colours instead of being flattened
+		// to SelectedRowStyle.
+		rowStyle := self.TextStyle
+		if row == self.SelectedRow {
+			rowStyle = self.SelectedRowStyle
+		}
+		cells := ParseStyles(self.Rows[row], rowStyle)
 		if self.WrapText {
 			cells = WrapCells(cells, uint(self.Inner.Dx()))
 		}
 		for j := 0; j < len(cells) && point.Y < self.Inner.Max.Y; j++ {
 			style := cells[j].Style
-			if row == self.SelectedRow {
-				style = self.SelectedRowStyle
-			}
 			if cells[j].Rune == '\n' {
 				point = image.Pt(self.Inner.Min.X, point.Y+1)
 			} else {
