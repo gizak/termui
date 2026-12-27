@@ -96,6 +96,18 @@ func (self *Plot) renderBraille(buf *Buffer, drawArea image.Rectangle, maxVal fl
 		}
 	case LineChart:
 		for i, line := range self.Data {
+			switch len(line) {
+			case 0:
+				continue
+			case 1:
+				// A line needs two points; a lone point is drawn as one (#282).
+				height := int((line[0] / maxVal) * float64(drawArea.Dy()-1))
+				canvas.SetPoint(
+					image.Pt(drawArea.Min.X*2, (drawArea.Max.Y-height-1)*4),
+					SelectColor(self.LineColors, i),
+				)
+				continue
+			}
 			previousHeight := int((line[1] / maxVal) * float64(drawArea.Dy()-1))
 			for j, val := range line[1:] {
 				height := int((val / maxVal) * float64(drawArea.Dy()-1))
@@ -204,6 +216,11 @@ func (self *Plot) Draw(buf *Buffer) {
 	maxVal := self.MaxVal
 	if maxVal == 0 {
 		maxVal, _ = GetMaxFloat64From2dSlice(self.Data)
+	}
+	if maxVal <= 0 {
+		// No data, or all zeros: keep the scale finite so heights do not
+		// turn into NaN (#282).
+		maxVal = 1
 	}
 
 	if self.ShowAxes {

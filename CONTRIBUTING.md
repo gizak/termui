@@ -13,6 +13,8 @@ reviewers expect from a change. For usage questions, please open a GitHub issue 
 | `drawille/` | Braille canvas helpers used by `Canvas` |
 | `_examples/` | Runnable examples, one `package main` per file. The leading underscore makes the go tool skip this directory |
 | `_test/` | Manual test programs that need a real terminal |
+| `_repro/<issue>/` | Reproduction programs for fixed bugs, used to record the GIFs under `docs/fixes/` |
+| `docs/fixes/<issue>/` | BEFORE/AFTER recordings attached to bug-fix PRs |
 | `scripts/` | Developer tooling; `smoke.sh` runs every example under tmux (also used by CI) |
 
 ## Development workflow
@@ -77,11 +79,16 @@ is the equivalent loop.
    `internal/cmd/beforeafter`:
 
    ```sh
-   go build -o /tmp/before _examples/list.go        # on master
-   go build -o /tmp/after  _examples/list.go        # on your branch
-   go run ./internal/cmd/beforeafter -title "#248 selected row loses colour tags" \
-       -before /tmp/before -after /tmp/after -keys j,j,q -out docs/fixes/248.gif
+   go build -o /tmp/before _repro/<issue>/main.go   # on master
+   go build -o /tmp/after  _repro/<issue>/main.go   # on your branch
+   go run ./internal/cmd/beforeafter -title "#<issue> what was wrong" \
+       -label-before "BEFORE  master" -label-after "AFTER  fix" \
+       -before /tmp/before -after /tmp/after -keys j,j,q -out docs/fixes/<issue>/before_after.gif
    ```
+
+   Put the reproduction program in `_repro/<issue>/main.go` (an `//go:build ignore`
+   program like the examples, with the exact recording command in its header) so a
+   reviewer can regenerate the GIF. An existing example works too when it shows the bug.
 
    It runs both programs side by side in tmux, sends them the same keys, and renders the
    screens as an animated GIF. It needs tmux, ImageMagick and ffmpeg.
