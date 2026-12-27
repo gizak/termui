@@ -93,6 +93,10 @@ func (self *List) Draw(buf *Buffer) {
 // There is no need to set self.topRow, as this will be set automatically when drawn,
 // since if the selected item is off screen then the topRow variable will change accordingly.
 func (self *List) ScrollAmount(amount int) {
+	if len(self.Rows) == 0 {
+		self.SelectedRow = 0
+		return
+	}
 	if len(self.Rows)-int(self.SelectedRow) <= amount {
 		self.SelectedRow = len(self.Rows) - 1
 	} else if int(self.SelectedRow)+amount < 0 {
@@ -136,5 +140,5 @@ func (self *List) ScrollTop() {
 }
 
 func (self *List) ScrollBottom() {
-	self.SelectedRow = len(self.Rows) - 1
+	self.SelectedRow = MaxInt(0, len(self.Rows)-1)
 }

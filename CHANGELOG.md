@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SelectedRowStyle` [#248]
 - `Plot`: a series with fewer than two points, or data that is all zero, no longer
   panics on draw; a single point is drawn as a point [#282]
+- `List`: scrolling an empty list no longer leaves `SelectedRow` at -1, which
+  made the next draw panic with `index out of range [-1]` [#326]
 
 ## [3.2.0] - 2026-12-27
 
@@ -174,6 +176,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#345]: https://github.com/gizak/termui/pull/345
 [#248]: https://github.com/gizak/termui/issues/248
 [#282]: https://github.com/gizak/termui/issues/282
+[#326]: https://github.com/gizak/termui/issues/326
 [#337]: https://github.com/gizak/termui/pull/337
 [#327]: https://github.com/gizak/termui/pull/327
 [#288]: https://github.com/gizak/termui/pull/288
