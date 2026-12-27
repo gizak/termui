@@ -4,6 +4,9 @@ Thanks for helping improve termui. This document covers the local workflow and w
 reviewers expect from a change. For usage questions, please open a GitHub issue with the
 `question` label rather than a pull request.
 
+Coding agents: [AGENTS.md](AGENTS.md) states this same workflow as hard rules — read it
+before your first change.
+
 ## Project layout
 
 | Path | Purpose |
