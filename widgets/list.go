@@ -51,7 +51,7 @@ func (self *List) Draw(buf *Buffer) {
 		if row == self.SelectedRow {
 			rowStyle = self.SelectedRowStyle
 		}
-		cells := ParseStyles(self.Rows[row], rowStyle)
+		cells := ExpandTabs(ParseStyles(self.Rows[row], rowStyle), 0)
 		if self.WrapText {
 			cells = WrapCells(cells, uint(self.Inner.Dx()))
 		}
