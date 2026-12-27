@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   panics on draw; a single point is drawn as a point [#282]
 - `Paragraph` and `List` expand tabs to the next tab stop instead of dropping
   them; `Paragraph.TabWidth` sets the stop width [#250]
+- `WrapCells` wraps on cells instead of on the string, so every cell keeps its
+  own style across breaks, long words are broken at the line end, and
+  double-width runes count as two columns; `List` computes its window in
+  lines so wrapped rows no longer hide the selected row [#296] [#301]
 - `Gauge`: the label is drawn in a colour that contrasts with the bar instead of
   relying on reverse video, which made it invisible on light bars and with
   termbox-go 1.1.1 [#306] [#315]
@@ -186,6 +190,8 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#250]: https://github.com/gizak/termui/issues/250
 [#306]: https://github.com/gizak/termui/issues/306
 [#315]: https://github.com/gizak/termui/issues/315
+[#296]: https://github.com/gizak/termui/issues/296
+[#301]: https://github.com/gizak/termui/issues/301
 [#326]: https://github.com/gizak/termui/issues/326
 [#337]: https://github.com/gizak/termui/pull/337
 [#327]: https://github.com/gizak/termui/pull/327

@@ -74,3 +74,26 @@ func TestListScrollingNeverGoesNegative(t *testing.T) {
 		t.Fatalf("ScrollBottom on emptied list: SelectedRow = %d, want 0", l.SelectedRow)
 	}
 }
+
+// With WrapText on, the window must be computed in lines rather than rows:
+// two rows that wrap to two lines each push a third, selected row off
+// screen unless topRow advances past them. See issue #296.
+func TestListWindowCountsWrappedLines(t *testing.T) {
+	l := NewList()
+	l.WrapText = true
+	// Inner width is 10: the first two rows wrap to two lines each.
+	l.Rows = []string{"aaaaaaaaaa b", "cccccccccc d", "e"}
+	l.SelectedRow = 2
+	l.SelectedRowStyle = ui.NewStyle(ui.ColorWhite, ui.ColorBlue)
+	l.SetRect(0, 0, 12, 4) // inner height 2
+
+	buf := ui.NewBuffer(l.GetRect())
+	l.Draw(buf)
+
+	if got := buf.GetCell(l.Inner.Min).Rune; got != 'e' {
+		t.Errorf("top inner cell is %q, want the selected row 'e'", got)
+	}
+	if l.topRow != 2 {
+		t.Errorf("topRow = %d, want 2", l.topRow)
+	}
+}
