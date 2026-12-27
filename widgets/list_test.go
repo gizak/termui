@@ -47,3 +47,30 @@ func TestListSelectedRowKeepsInlineStyles(t *testing.T) {
 	check(1, 2, ui.ColorYellow, ui.ColorClear, "unselected row, plain text")
 	check(7, 2, ui.ColorRed, ui.ColorClear, "unselected row, tagged text")
 }
+
+// Scrolling an empty list must never leave SelectedRow negative, which
+// callers then use to index Rows. See issue #326.
+func TestListScrollingNeverGoesNegative(t *testing.T) {
+	l := NewList()
+	l.ScrollDown()
+	l.ScrollBottom()
+	l.ScrollAmount(5)
+	if l.SelectedRow != 0 {
+		t.Fatalf("empty list: SelectedRow = %d, want 0", l.SelectedRow)
+	}
+
+	l.Rows = []string{"a", "b", "c"}
+	l.ScrollAmount(10)
+	if l.SelectedRow != 2 {
+		t.Fatalf("ScrollAmount(10): SelectedRow = %d, want 2", l.SelectedRow)
+	}
+	l.ScrollAmount(-10)
+	if l.SelectedRow != 0 {
+		t.Fatalf("ScrollAmount(-10): SelectedRow = %d, want 0", l.SelectedRow)
+	}
+	l.Rows = nil
+	l.ScrollBottom()
+	if l.SelectedRow != 0 {
+		t.Fatalf("ScrollBottom on emptied list: SelectedRow = %d, want 0", l.SelectedRow)
+	}
+}
