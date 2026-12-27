@@ -15,6 +15,10 @@ type Paragraph struct {
 	Text      string
 	TextStyle Style
 	WrapText  bool
+
+	// TabWidth is the column width of a tab stop in Text. 0 means
+	// DefaultTabWidth.
+	TabWidth int
 }
 
 func NewParagraph() *Paragraph {
@@ -28,7 +32,7 @@ func NewParagraph() *Paragraph {
 func (self *Paragraph) Draw(buf *Buffer) {
 	self.Block.Draw(buf)
 
-	cells := ParseStyles(self.Text, self.TextStyle)
+	cells := ExpandTabs(ParseStyles(self.Text, self.TextStyle), self.TabWidth)
 	if self.WrapText {
 		cells = WrapCells(cells, uint(self.Inner.Dx()))
 	}

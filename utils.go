@@ -154,6 +154,37 @@ func MinInt(x, y int) int {
 // []Cell ----------------------------------------------------------------------
 
 // WrapCells takes []Cell and inserts Cells containing '\n' wherever a linebreak should go.
+// DefaultTabWidth is the column width of a tab stop when a widget's
+// TabWidth is left at zero.
+const DefaultTabWidth = 8
+
+// ExpandTabs replaces tab cells with spaces up to the next tab stop of the
+// given width, measured from the start of the line, so text keeps its
+// indentation. A width of 0 means DefaultTabWidth. See issue #250.
+func ExpandTabs(cells []Cell, width int) []Cell {
+	if width <= 0 {
+		width = DefaultTabWidth
+	}
+	out := make([]Cell, 0, len(cells))
+	x := 0
+	for _, c := range cells {
+		switch c.Rune {
+		case '\n':
+			x = 0
+			out = append(out, c)
+		case '\t':
+			for n := width - x%width; n > 0; n-- {
+				out = append(out, Cell{' ', c.Style})
+			}
+			x += width - x%width
+		default:
+			out = append(out, c)
+			x += rw.RuneWidth(c.Rune)
+		}
+	}
+	return out
+}
+
 func WrapCells(cells []Cell, width uint) []Cell {
 	str := CellsToString(cells)
 	wrapped := wordwrap.WrapString(str, width)
