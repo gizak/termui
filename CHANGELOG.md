@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `List`: the selected row keeps its inline colour tags instead of being flattened to
+  `SelectedRowStyle` [#248]
+
 ## [3.2.0] - 2026-12-27
 
 First release since 3.1.0 (July 2019). It includes everything merged to `master` in the
@@ -165,6 +170,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [3.1.0]: https://github.com/gizak/termui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/gizak/termui/compare/v2.3.0...v3.0.0
 [#345]: https://github.com/gizak/termui/pull/345
+[#248]: https://github.com/gizak/termui/issues/248
 [#337]: https://github.com/gizak/termui/pull/337
 [#327]: https://github.com/gizak/termui/pull/327
 [#288]: https://github.com/gizak/termui/pull/288
