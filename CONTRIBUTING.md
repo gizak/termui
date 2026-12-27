@@ -71,6 +71,20 @@ is the equivalent loop.
 5. Make sure `gofmt`, `go vet ./...`, and `go test ./...` pass, and `make smoke` if you
    touched an example. CI runs the same on Linux, macOS, and Windows, on the minimum
    supported Go and the latest release.
+6. **Bug fixes come with a test and a recording.** The test is a golden-buffer check of
+   the widget's output (see `widgets/list_test.go` for the pattern). The recording is a
+   BEFORE/AFTER GIF under `docs/fixes/<issue>.gif`, linked from the PR, produced with
+   `internal/cmd/beforeafter`:
+
+   ```sh
+   go build -o /tmp/before _examples/list.go        # on master
+   go build -o /tmp/after  _examples/list.go        # on your branch
+   go run ./internal/cmd/beforeafter -title "#248 selected row loses colour tags" \
+       -before /tmp/before -after /tmp/after -keys j,j,q -out docs/fixes/248.gif
+   ```
+
+   It runs both programs side by side in tmux, sends them the same keys, and renders the
+   screens as an animated GIF. It needs tmux, ImageMagick and ffmpeg.
 
 Commit messages follow a light `type: summary` convention (`feat:`, `fix:`, `docs:`,
 `chore:`, `refactor:`), as seen in `git log`.
