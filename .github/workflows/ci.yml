@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: |
           status=0
-          for f in _examples/*.go _test/*.go; do
+          for f in _examples/*.go _test/*.go _repro/*/main.go; do
             if ! go vet "$f"; then status=1; fi
           done
           exit $status
