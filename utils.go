@@ -10,7 +10,6 @@ import (
 	"reflect"
 
 	rw "github.com/mattn/go-runewidth"
-	wordwrap "github.com/mitchellh/go-wordwrap"
 )
 
 // InterfaceSlice takes an []interface{} represented as an interface{} and converts it
@@ -185,20 +184,64 @@ func ExpandTabs(cells []Cell, width int) []Cell {
 	return out
 }
 
+// WrapCells inserts line breaks so that no line is wider than width cells,
+// breaking at spaces and keeping every cell's own style. A word longer than
+// a line is broken at the line end. See issues #296 and #301.
 func WrapCells(cells []Cell, width uint) []Cell {
-	str := CellsToString(cells)
-	wrapped := wordwrap.WrapString(str, width)
-	wrappedCells := []Cell{}
-	i := 0
-	for _, _rune := range wrapped {
-		if _rune == '\n' {
-			wrappedCells = append(wrappedCells, Cell{_rune, StyleClear})
-		} else {
-			wrappedCells = append(wrappedCells, Cell{_rune, cells[i].Style})
-		}
-		i++
+	if width == 0 {
+		return cells
 	}
-	return wrappedCells
+	limit := int(width)
+	out := make([]Cell, 0, len(cells))
+	line := 0 // cells used on the current line, not counting the pending word
+	var word, spaces []Cell
+	for _, c := range cells {
+		switch c.Rune {
+		case '\n':
+			out = append(out, spaces...)
+			out = append(out, word...)
+			out = append(out, c)
+			line, word, spaces = 0, nil, nil
+		case ' ':
+			out = append(out, word...)
+			line += CellsWidth(word)
+			word = nil
+			spaces = append(spaces, c)
+		default:
+			if line+CellsWidth(spaces)+CellsWidth(word)+rw.RuneWidth(c.Rune) > limit {
+				if line+CellsWidth(spaces) > 0 {
+					// The line has content: break before the word and drop
+					// the spaces that preceded it.
+					out = append(out, Cell{'\n', StyleClear})
+					line, spaces = 0, nil
+				} else {
+					// The word alone overflows the line: break inside it.
+					out = append(out, word...)
+					out = append(out, Cell{'\n', StyleClear})
+					word = nil
+				}
+			}
+			if len(word) == 0 {
+				// A word begins: the spaces before it belong to this line.
+				out = append(out, spaces...)
+				line += CellsWidth(spaces)
+				spaces = nil
+			}
+			word = append(word, c)
+		}
+	}
+	out = append(out, spaces...)
+	out = append(out, word...)
+	return out
+}
+
+// CellsWidth returns the display width of cells in terminal columns.
+func CellsWidth(cells []Cell) int {
+	w := 0
+	for _, c := range cells {
+		w += rw.RuneWidth(c.Rune)
+	}
+	return w
 }
 
 func RunesToStyledCells(runes []rune, style Style) []Cell {

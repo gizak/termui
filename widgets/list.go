@@ -33,28 +33,53 @@ func NewList() *List {
 func (self *List) Draw(buf *Buffer) {
 	self.Block.Draw(buf)
 
-	point := self.Inner.Min
-
-	// adjusts view into widget
-	if self.SelectedRow >= self.Inner.Dy()+self.topRow {
-		self.topRow = self.SelectedRow - self.Inner.Dy() + 1
-	} else if self.SelectedRow < self.topRow {
-		self.topRow = self.SelectedRow
-	}
-
-	// draw rows
-	for row := self.topRow; row < len(self.Rows) && point.Y < self.Inner.Max.Y; row++ {
+	// Parse and wrap every row once, so the window logic below and the
+	// drawing agree on how many lines each row takes (#296).
+	rows := make([][]Cell, len(self.Rows))
+	heights := make([]int, len(self.Rows))
+	for i, row := range self.Rows {
 		// Inline style tags are parsed on top of the row's style, so the
 		// selected row keeps its tagged colours instead of being flattened
 		// to SelectedRowStyle.
-		rowStyle := self.TextStyle
-		if row == self.SelectedRow {
-			rowStyle = self.SelectedRowStyle
+		style := self.TextStyle
+		if i == self.SelectedRow {
+			style = self.SelectedRowStyle
 		}
-		cells := ExpandTabs(ParseStyles(self.Rows[row], rowStyle), 0)
+		rows[i] = ExpandTabs(ParseStyles(row, style), 0)
 		if self.WrapText {
-			cells = WrapCells(cells, uint(self.Inner.Dx()))
+			rows[i] = WrapCells(rows[i], uint(self.Inner.Dx()))
 		}
+		heights[i] = 1
+		for _, c := range rows[i] {
+			if c.Rune == '\n' {
+				heights[i]++
+			}
+		}
+	}
+	linesThrough := func(from, to int) int {
+		n := 0
+		for i := from; i < to && i < len(rows); i++ {
+			n += heights[i]
+		}
+		return n
+	}
+
+	// Adjust the view so the selected row is on screen, counting lines
+	// rather than rows because wrapped rows span several lines.
+	if self.topRow >= len(rows) {
+		self.topRow = MaxInt(0, len(rows)-1)
+	}
+	if self.SelectedRow < self.topRow {
+		self.topRow = self.SelectedRow
+	}
+	for self.topRow < self.SelectedRow && linesThrough(self.topRow, self.SelectedRow+1) > self.Inner.Dy() {
+		self.topRow++
+	}
+
+	// draw rows
+	point := self.Inner.Min
+	for row := self.topRow; row < len(rows) && point.Y < self.Inner.Max.Y; row++ {
+		cells := rows[row]
 		for j := 0; j < len(cells) && point.Y < self.Inner.Max.Y; j++ {
 			style := cells[j].Style
 			if cells[j].Rune == '\n' {
@@ -80,8 +105,8 @@ func (self *List) Draw(buf *Buffer) {
 		)
 	}
 
-	// draw DOWN_ARROW if needed
-	if len(self.Rows) > int(self.topRow)+self.Inner.Dy() {
+	// draw DOWN_ARROW if more lines remain below than fit
+	if linesThrough(self.topRow, len(rows)) > self.Inner.Dy() {
 		buf.SetCell(
 			NewCell(DOWN_ARROW, NewStyle(ColorWhite)),
 			image.Pt(self.Inner.Max.X-1, self.Inner.Max.Y-1),
