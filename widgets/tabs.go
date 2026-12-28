@@ -7,6 +7,8 @@ package widgets
 import (
 	"image"
 
+	rw "github.com/mattn/go-runewidth"
+
 	. "github.com/gizak/termui/v3"
 )
 
@@ -33,16 +35,12 @@ func NewTabPane(names ...string) *TabPane {
 func (self *TabPane) FocusLeft() {
 	if self.ActiveTabIndex > 0 {
 		self.ActiveTabIndex--
-	} else if self.ActiveTabIndex == 0 && len(self.TabNames) > 1 {
-		self.ActiveTabIndex = 0
 	}
 }
 
 func (self *TabPane) FocusRight() {
 	if self.ActiveTabIndex < len(self.TabNames)-1 {
 		self.ActiveTabIndex++
-	} else if self.ActiveTabIndex >= len(self.TabNames)-1 {
-		self.ActiveTabIndex = len(self.TabNames) - 1
 	}
 }
 
@@ -50,13 +48,17 @@ func (self *TabPane) Draw(buf *Buffer) {
 	self.Block.Draw(buf)
 
 	xCoordinate := self.Inner.Min.X
-	startIndex := 0
 
-	totalLength := 0
+	// The strip renders every tab from startIndex on; startIndex walks back
+	// from the active tab until the prefix would overflow the inner width,
+	// so the active tab stays visible no matter how many tabs there are.
+	// Each tab occupies 1 + nameWidth + 2 cells (leading space, name,
+	// separator and trailing space).
+	startIndex := 0
+	totalWidth := 0
 	for i := self.ActiveTabIndex; i >= 0; i-- {
-		name := self.TabNames[i]
-		totalLength += len(name) + 3
-		if totalLength > self.Inner.Max.X-self.Inner.Min.X {
+		totalWidth += 3 + rw.StringWidth(self.TabNames[i])
+		if totalWidth > self.Inner.Dx() {
 			startIndex = i + 1
 			break
 		}
@@ -74,7 +76,7 @@ func (self *TabPane) Draw(buf *Buffer) {
 			image.Pt(xCoordinate, self.Inner.Min.Y),
 		)
 
-		xCoordinate += 1 + len(name)
+		xCoordinate += 1 + rw.StringWidth(name)
 
 		if i < len(self.TabNames)-1 && xCoordinate < self.Inner.Max.X {
 			buf.SetCell(
