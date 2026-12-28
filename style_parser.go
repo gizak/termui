@@ -78,91 +78,94 @@ func readStyle(runes []rune, defaultStyle Style) Style {
 }
 
 // this will start at ]( and look backwards to find the [ and forward
-// to find the ) and record these Start and End indexes in a StyleBlock
-func findStartEndOfStyle(pos int, runes []rune) StyleBlock {
-	current := pos
-	sb := StyleBlock{0, 0}
-	for {
-		current--
+// to find the ). It reports false when either bracket is missing, so text
+// like "plain ]( text" or "[unclosed" is not mistaken for a style block.
+func findStartEndOfStyle(pos int, runes []rune) (StyleBlock, bool) {
+	start := -1
+	for current := pos - 1; current >= 0; current-- {
 		if runes[current] == tokenBeginStyledText {
-			sb.Start = current
+			start = current
 			break
 		}
 	}
-	current = pos
-	for {
-		current++
+	if start == -1 {
+		return StyleBlock{}, false
+	}
+
+	end := -1
+	for current := pos + 1; current < len(runes); current++ {
 		if runes[current] == tokenEndStyle {
-			sb.End = current
+			end = current
 			break
 		}
 	}
-	return sb
+	if end == -1 {
+		return StyleBlock{}, false
+	}
+	return StyleBlock{start, end}, true
 }
 
 // if are string is "foo [thing](style) foo [more](style)"
 // this will return "foo ", "[thing](style)", " foo ", "[more](style)"
+// All indexes are rune indexes; slicing happens on runes so multibyte
+// text keeps its character boundaries.
 func breakBlocksIntoStrings(s string) []string {
+	runes := []rune(s)
 	buff := []string{}
 	blocks := findStyleBlocks(s)
 	if len(blocks) == 0 {
 		return buff
 	}
-	startEnd := len(s)
+	startEnd := len(runes)
 	for i := len(blocks) - 1; i >= 0; i-- {
 		b := blocks[i]
-		item := s[b.End+1 : startEnd]
+		item := string(runes[b.End+1 : startEnd])
 		if item != "" {
 			buff = append([]string{item}, buff...)
 		}
-		item = s[b.Start : b.End+1]
+		item = string(runes[b.Start : b.End+1])
 		buff = append([]string{item}, buff...)
 		startEnd = b.Start
 	}
-	item := s[0:startEnd]
+	item := string(runes[0:startEnd])
 	if item != "" {
 		buff = append([]string{item}, buff...)
 	}
 	return buff
 }
 
-// loop through positions and make [] of StyleBlocks
+// loop through positions and make [] of StyleBlocks. Blocks that do not
+// form a complete "[text](style)" pair, or that overlap an already found
+// block, are skipped so their text renders verbatim.
 func findStyleBlocks(s string) []StyleBlock {
 	items := []StyleBlock{}
 	runes := []rune(s)
 
-	positions := findStylePositions(s)
-	for _, pos := range positions {
-		sb := findStartEndOfStyle(pos, runes)
+	next := 0
+	for _, pos := range findStylePositions(s) {
+		if pos < next {
+			continue
+		}
+		sb, ok := findStartEndOfStyle(pos, runes)
+		if !ok || sb.Start < next {
+			continue
+		}
 		items = append(items, sb)
+		next = sb.End + 1
 	}
 	return items
 }
 
-// uses tokenStyleKey ]( which tells us we have both a [text] and a (style)
-// if are string is "foo [thing](style) foo [more](style)"
-// this func will return a list of two ints: the index of the first ]( and
-// the index of the next one
+// "]( )" tells us we may have both a [text] and a (style): this returns
+// the rune index of every "](" occurrence in s, in ascending order.
 func findStylePositions(s string) []int {
-	index := strings.Index(s, tokenStyleKey)
-	if index == -1 {
-		return []int{}
-	}
-
+	runes := []rune(s)
 	buff := []int{}
-
-	toProcess := s
-	offset := 0
-	for {
-		buff = append(buff, index+offset)
-		toProcess = toProcess[index+1:]
-		offset += index + 1
-		index = strings.Index(toProcess, tokenStyleKey)
-		if index == -1 {
-			break
+	for i := 0; i+1 < len(runes); i++ {
+		if runes[i] == tokenEndStyledText && runes[i+1] == tokenBeginStyle {
+			buff = append(buff, i)
 		}
 	}
-
 	return buff
 }
 
