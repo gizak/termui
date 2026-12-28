@@ -29,9 +29,9 @@ type HorizontalStackedBar struct {
 func NewHorizontalStackedBar() *HorizontalStackedBar {
 	return &HorizontalStackedBar{
 		Block:        *NewBlock(),
-		BarColors:    Theme.StackedBarChart.Bars,
-		LabelStyles:  Theme.StackedBarChart.Labels,
-		NumStyles:    Theme.StackedBarChart.Nums,
+		BarColors:    Theme.StackedBarChart.Bars.Clone(),
+		LabelStyles:  Theme.StackedBarChart.Labels.Clone(),
+		NumStyles:    Theme.StackedBarChart.Nums.Clone(),
 		NumFormatter: func(n float64) string { return fmt.Sprint(n) },
 		BarGap:       2,
 		BarHeight:    3,
@@ -47,8 +47,12 @@ func (self *HorizontalStackedBar) Draw(buf *Buffer) {
 			maxVal = MaxFloat64(maxVal, SumFloat64Slice(data))
 		}
 	}
+	if maxVal <= 0 {
+		// No data, or all zeros: keep the scale finite so widths stay sane.
+		maxVal = 1
+	}
 
-	barYCoordinate := self.Inner.Min.Y+1
+	barYCoordinate := self.Inner.Min.Y + 1
 
 	labelWidth := 10
 
@@ -66,12 +70,12 @@ func (self *HorizontalStackedBar) Draw(buf *Buffer) {
 			}
 
 			textX := self.Inner.Min.X + stackX + width/2 - rw.StringWidth(self.NumFormatter(data))/2
-			textY := barYCoordinate+self.BarHeight/2
+			textY := barYCoordinate + self.BarHeight/2
 			buf.SetString(
 				self.NumFormatter(data),
 				NewStyle(
 					SelectStyle(self.NumStyles, j+1).Fg,
-					ColorClear,
+					SelectColor(self.BarColors, j),
 					SelectStyle(self.NumStyles, j+1).Modifier,
 				),
 				image.Pt(textX, textY),
@@ -81,7 +85,7 @@ func (self *HorizontalStackedBar) Draw(buf *Buffer) {
 		}
 
 		if i < len(self.Labels) {
-			labelY := barYCoordinate+self.BarHeight/2
+			labelY := barYCoordinate + self.BarHeight/2
 			buf.SetString(
 				TrimString(self.Labels[i], labelWidth-2),
 				SelectStyle(self.LabelStyles, i),
