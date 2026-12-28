@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Table.TextWrap` wraps long cell text onto following lines instead of
+  truncating it; `Draw` never modifies `Table.Rows` [#154]
+
 ### Fixed
 
 - `List`: the selected row keeps its inline colour tags instead of being flattened to
@@ -199,6 +204,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#301]: https://github.com/gizak/termui/issues/301
 [#324]: https://github.com/gizak/termui/pull/324
 [#311]: https://github.com/gizak/termui/issues/311
+[#154]: https://github.com/gizak/termui/issues/154
 [#326]: https://github.com/gizak/termui/issues/326
 [#337]: https://github.com/gizak/termui/pull/337
 [#327]: https://github.com/gizak/termui/pull/327
