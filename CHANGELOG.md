@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Table.TextWrap` wraps long cell text onto following lines instead of
+  truncating it; `Draw` never modifies `Table.Rows` [#154]
+
 ## [3.1.0] - 2019-07-15
 
 ### Added
@@ -125,5 +130,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [#126]: https://github.com/gizak/termui/pull/126
 
 [Unreleased]: https://github.com/gizak/termui/compare/v3.1.0...HEAD
+[#154]: https://github.com/gizak/termui/issues/154
 [3.1.0]: https://github.com/gizak/termui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/gizak/termui/compare/v2.3.0...v3.0.0
