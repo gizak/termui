@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Spinner`: an animated loading indicator with customisable frames, label,
+  label placement and format string [#193] [#338]
 - `HorizontalStackedBar`: a horizontal orientation for stacked bars — segments
   stack left to right per row, rows stack down, labels sit on the left [#290] [#339]
 - `Table.TextWrap` wraps long cell text onto following lines instead of
@@ -213,6 +215,8 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#154]: https://github.com/gizak/termui/issues/154
 [#290]: https://github.com/gizak/termui/issues/290
 [#339]: https://github.com/gizak/termui/pull/339
+[#193]: https://github.com/gizak/termui/issues/193
+[#338]: https://github.com/gizak/termui/pull/338
 [#229]: https://github.com/gizak/termui/issues/229
 [#326]: https://github.com/gizak/termui/issues/326
 [#337]: https://github.com/gizak/termui/pull/337
