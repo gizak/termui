@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lines so wrapped rows no longer hide the selected row [#296] [#301]
 - Widget default colour and style slices are cloned per widget, so configuring
   one plot or chart no longer recolours the other widgets or the theme [#324]
+- `TabPane`: with more tabs than fit the pane, the strip scrolls so the active
+  tab stays visible; separators use the dashed vertical character that renders
+  reliably across terminals; wide (multibyte) names advance by cell width [#229] [#334]
 - Style parsing no longer eats `]` (or `(`) from text that contains brackets
   without style intent, e.g. `array[0]`; malformed or overlapping style blocks
   render verbatim instead of panicking or garbling multibyte text [#311]
@@ -205,6 +208,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#324]: https://github.com/gizak/termui/pull/324
 [#311]: https://github.com/gizak/termui/issues/311
 [#154]: https://github.com/gizak/termui/issues/154
+[#229]: https://github.com/gizak/termui/issues/229
 [#326]: https://github.com/gizak/termui/issues/326
 [#337]: https://github.com/gizak/termui/pull/337
 [#327]: https://github.com/gizak/termui/pull/327
