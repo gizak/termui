@@ -6,7 +6,6 @@ package widgets
 
 import (
 	"image"
-	"strings"
 
 	. "github.com/gizak/termui/v3"
 )
@@ -65,8 +64,6 @@ func (self *Table) Draw(buf *Buffer) {
 	// draw rows
 	for i := 0; i < len(self.Rows) && yCoordinate < self.Inner.Max.Y; i++ {
 		row := self.Rows[i]
-		textWrap := false
-		colXCoordinate := self.Inner.Min.X
 
 		rowStyle := self.TextStyle
 		// get the row style if one exists
@@ -74,70 +71,84 @@ func (self *Table) Draw(buf *Buffer) {
 			rowStyle = style
 		}
 
+		// Parse and optionally wrap every cell up front: the row occupies
+		// as many text lines as its tallest wrapped cell. Rows are never
+		// modified; wrapping is a draw-time decision.
+		rowCells := make([][]Cell, len(row))
+		rowHeight := 1
+		for j, cellText := range row {
+			cells := ParseStyles(cellText, rowStyle)
+			if self.TextWrap {
+				cells = WrapCells(cells, uint(columnWidths[j]))
+			}
+			rowCells[j] = cells
+			if n := countWrappedLines(cells); n > rowHeight {
+				rowHeight = n
+			}
+		}
+
 		if self.FillRow {
 			blankCell := NewCell(' ', rowStyle)
-			buf.Fill(blankCell, image.Rect(self.Inner.Min.X, yCoordinate, self.Inner.Max.X, yCoordinate+1))
+			buf.Fill(blankCell, image.Rect(self.Inner.Min.X, yCoordinate, self.Inner.Max.X, yCoordinate+rowHeight))
 		}
 
-		// draw row cells
-		for j := 0; j < len(row); j++ {
-			if len(row[j]) > columnWidths[j] && self.TextWrap {
-				row = self.textWrapTransformer(row, i, j, columnWidths[j])
-				textWrap = true
-			}
-			col := ParseStyles(row[j], rowStyle)
-			// draw row cell
-			if len(col) > columnWidths[j] || self.TextAlignment == AlignLeft {
-				for _, cx := range BuildCellWithXArray(col) {
-					k, cell := cx.X, cx.Cell
-					if k == columnWidths[j] || colXCoordinate+k == self.Inner.Max.X {
-						cell.Rune = ELLIPSES
-						buf.SetCell(cell, image.Pt(colXCoordinate+k-1, yCoordinate))
-						break
-					} else {
-						buf.SetCell(cell, image.Pt(colXCoordinate+k, yCoordinate))
-					}
-				}
-			} else if self.TextAlignment == AlignCenter {
-				xCoordinateOffset := (columnWidths[j] - len(col)) / 2
-				stringXCoordinate := xCoordinateOffset + colXCoordinate
-				for _, cx := range BuildCellWithXArray(col) {
-					k, cell := cx.X, cx.Cell
-					buf.SetCell(cell, image.Pt(stringXCoordinate+k, yCoordinate))
-				}
-			} else if self.TextAlignment == AlignRight {
-				stringXCoordinate := MinInt(colXCoordinate+columnWidths[j], self.Inner.Max.X) - len(col)
-				for _, cx := range BuildCellWithXArray(col) {
-					k, cell := cx.X, cx.Cell
-					buf.SetCell(cell, image.Pt(stringXCoordinate+k, yCoordinate))
-				}
-			}
-			colXCoordinate += columnWidths[j] + 1
-		}
-
-		// draw vertical separators
 		separatorStyle := self.Block.BorderStyle
 
-		separatorXCoordinate := self.Inner.Min.X
-		verticalCell := NewCell(VERTICAL_LINE, separatorStyle)
-		for i, width := range columnWidths {
-			if self.FillRow && i < len(columnWidths)-1 {
-				verticalCell.Style.Bg = rowStyle.Bg
-			} else {
-				verticalCell.Style.Bg = self.Block.BorderStyle.Bg
+		// draw the row's text lines
+		for line := 0; line < rowHeight && yCoordinate < self.Inner.Max.Y; line++ {
+			colXCoordinate := self.Inner.Min.X
+
+			// draw row cells
+			for j := 0; j < len(rowCells); j++ {
+				col := wrappedLine(rowCells[j], line)
+				// draw row cell
+				if len(col) > columnWidths[j] || self.TextAlignment == AlignLeft {
+					for _, cx := range BuildCellWithXArray(col) {
+						k, cell := cx.X, cx.Cell
+						if k == columnWidths[j] || colXCoordinate+k == self.Inner.Max.X {
+							cell.Rune = ELLIPSES
+							buf.SetCell(cell, image.Pt(colXCoordinate+k-1, yCoordinate))
+							break
+						} else {
+							buf.SetCell(cell, image.Pt(colXCoordinate+k, yCoordinate))
+						}
+					}
+				} else if self.TextAlignment == AlignCenter {
+					xCoordinateOffset := (columnWidths[j] - len(col)) / 2
+					stringXCoordinate := xCoordinateOffset + colXCoordinate
+					for _, cx := range BuildCellWithXArray(col) {
+						k, cell := cx.X, cx.Cell
+						buf.SetCell(cell, image.Pt(stringXCoordinate+k, yCoordinate))
+					}
+				} else if self.TextAlignment == AlignRight {
+					stringXCoordinate := MinInt(colXCoordinate+columnWidths[j], self.Inner.Max.X) - len(col)
+					for _, cx := range BuildCellWithXArray(col) {
+						k, cell := cx.X, cx.Cell
+						buf.SetCell(cell, image.Pt(stringXCoordinate+k, yCoordinate))
+					}
+				}
+				colXCoordinate += columnWidths[j] + 1
 			}
 
-			separatorXCoordinate += width
-			buf.SetCell(verticalCell, image.Pt(separatorXCoordinate, yCoordinate))
-			separatorXCoordinate++
-		}
+			// draw vertical separators on every line of the row
+			separatorXCoordinate := self.Inner.Min.X
+			verticalCell := NewCell(VERTICAL_LINE, separatorStyle)
+			for i, width := range columnWidths {
+				if self.FillRow && i < len(columnWidths)-1 {
+					verticalCell.Style.Bg = rowStyle.Bg
+				} else {
+					verticalCell.Style.Bg = self.Block.BorderStyle.Bg
+				}
 
-		yCoordinate++
+				separatorXCoordinate += width
+				buf.SetCell(verticalCell, image.Pt(separatorXCoordinate, yCoordinate))
+				separatorXCoordinate++
+			}
+
+			yCoordinate++
+		}
 
 		// draw horizontal separator
-		if textWrap {
-			continue
-		}
 		horizontalCell := NewCell(HORIZONTAL_LINE, separatorStyle)
 		if self.RowSeparator && yCoordinate < self.Inner.Max.Y && i != len(self.Rows)-1 {
 			buf.Fill(horizontalCell, image.Rect(self.Inner.Min.X, yCoordinate, self.Inner.Max.X, yCoordinate+1))
@@ -146,26 +157,34 @@ func (self *Table) Draw(buf *Buffer) {
 	}
 }
 
-func (self *Table) textWrapTransformer(row []string, i, j, columnWidth int) []string {
-	words := strings.Split(row[j], " ")
-	newWords := []string{}
-	nextWords := []string{}
-	totalChar := 0
-	for i := 0; i < len(words); i++ {
-		word := words[i]
-		if totalChar+len(word)+1 > columnWidth {
-			nextWords = words[i:]
-			break
+// countWrappedLines reports how many text lines the cells occupy; a '\n'
+// cell (inserted by WrapCells) starts a new one.
+func countWrappedLines(cells []Cell) int {
+	lines := 1
+	for _, c := range cells {
+		if c.Rune == '\n' {
+			lines++
 		}
-
-		newWords = append(newWords, word)
-		totalChar += len(word) + 1
 	}
-	row[j] = strings.Join(newWords, " ")
-	last := len(self.Rows) - 1
-	self.Rows = append(self.Rows, self.Rows[last])
-	copy(self.Rows[i+1:], self.Rows[i:last])
-	self.Rows[i+1] = make([]string, len(self.Rows[i]))
-	self.Rows[i+1][j] = strings.Join(nextWords, " ")
-	return row
+	return lines
+}
+
+// wrappedLine returns the cells of the line-th text line of cells, or nil
+// when cells has no such line (a shorter column next to a taller one).
+func wrappedLine(cells []Cell, line int) []Cell {
+	start := 0
+	for i := 0; i < line && start < len(cells); i++ {
+		for ; start < len(cells) && cells[start].Rune != '\n'; start++ {
+		}
+		if start < len(cells) {
+			start++ // skip the '\n'
+		}
+	}
+	if start > len(cells) {
+		return nil
+	}
+	end := start
+	for ; end < len(cells) && cells[end].Rune != '\n'; end++ {
+	}
+	return cells[start:end]
 }
