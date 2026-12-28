@@ -29,7 +29,7 @@ type PieChart struct {
 func NewPieChart() *PieChart {
 	return &PieChart{
 		Block:       *NewBlock(),
-		Colors:      Theme.PieChart.Slices,
+		Colors:      Theme.PieChart.Slices.Clone(),
 		AngleOffset: piechartOffsetUp,
 	}
 }
