@@ -207,6 +207,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#301]: https://github.com/gizak/termui/issues/301
 [#324]: https://github.com/gizak/termui/pull/324
 [#311]: https://github.com/gizak/termui/issues/311
+[#305]: https://github.com/gizak/termui/issues/305
 [#154]: https://github.com/gizak/termui/issues/154
 [#229]: https://github.com/gizak/termui/issues/229
 [#326]: https://github.com/gizak/termui/issues/326

@@ -22,6 +22,12 @@ type Plot struct {
 	DataLabels []string
 	MaxVal     float64
 
+	// MinVal is the value at the bottom of the Y axis. Zero means automatic:
+	// the axis starts at min(0, smallest value in Data), so non-negative data
+	// keeps its zero baseline and negative values become visible (#305).
+	// Set MinVal to zoom in on a range.
+	MinVal float64
+
 	LineColors Colors
 	AxesColor  Color // TODO
 	ShowAxes   bool
@@ -92,16 +98,37 @@ func (self *Plot) visibleLine(line []float64, area image.Rectangle) ([]float64, 
 	return line, area.Max.X - 1 - (len(line)-1)*self.HorizontalScale
 }
 
-func (self *Plot) renderBraille(buf *Buffer, drawArea image.Rectangle, maxVal float64) {
+// yRange resolves the axis bounds. Either bound set to zero means automatic:
+// max comes from the data (never negative, like GetMaxFloat64From2dSlice) and
+// min comes from min(0, smallest value), so non-negative data keeps its zero
+// baseline (#305). Clamping here keeps the scale finite for empty, all-zero,
+// single-valued, or inverted ranges (#282); renderers trust their arguments.
+func (self *Plot) yRange() (minVal, maxVal float64) {
+	minVal = self.MinVal
+	maxVal = self.MaxVal
+	if maxVal == 0 {
+		maxVal, _ = GetMaxFloat64From2dSlice(self.Data)
+	}
+	if minVal == 0 {
+		minVal, _ = GetMinFloat64From2dSlice(self.Data)
+	}
+	if maxVal <= minVal {
+		maxVal = minVal + 1
+	}
+	return minVal, maxVal
+}
+
+func (self *Plot) renderBraille(buf *Buffer, drawArea image.Rectangle, minVal, maxVal float64) {
 	canvas := NewCanvas()
 	canvas.Rectangle = drawArea
+	h := maxVal - minVal
 
 	switch self.PlotType {
 	case ScatterPlot:
 		for i, data := range self.Data {
 			line, startX := self.visibleLine(data, drawArea)
 			for j, val := range line {
-				height := int((val / maxVal) * float64(drawArea.Dy()-1))
+				height := int(((val - minVal) / h) * float64(drawArea.Dy()-1))
 				canvas.SetPoint(
 					image.Pt(
 						(startX+(j*self.HorizontalScale))*2,
@@ -117,7 +144,7 @@ func (self *Plot) renderBraille(buf *Buffer, drawArea image.Rectangle, maxVal fl
 			color := SelectColor(self.LineColors, i)
 			var previous image.Point
 			for j, val := range line {
-				height := int((val / maxVal) * float64(drawArea.Dy()-1))
+				height := int(((val - minVal) / h) * float64(drawArea.Dy()-1))
 				point := image.Pt((startX+j*self.HorizontalScale)*2, (drawArea.Max.Y-height-1)*4)
 				if j > 0 {
 					canvas.SetLine(previous, point, color)
@@ -135,13 +162,14 @@ func (self *Plot) renderBraille(buf *Buffer, drawArea image.Rectangle, maxVal fl
 	canvas.Draw(buf)
 }
 
-func (self *Plot) renderDot(buf *Buffer, drawArea image.Rectangle, maxVal float64) {
+func (self *Plot) renderDot(buf *Buffer, drawArea image.Rectangle, minVal, maxVal float64) {
+	h := maxVal - minVal
 	switch self.PlotType {
 	case ScatterPlot:
 		for i, data := range self.Data {
 			line, startX := self.visibleLine(data, drawArea)
 			for j, val := range line {
-				height := int((val / maxVal) * float64(drawArea.Dy()-1))
+				height := int(((val - minVal) / h) * float64(drawArea.Dy()-1))
 				point := image.Pt(startX+(j*self.HorizontalScale), drawArea.Max.Y-1-height)
 				if point.In(drawArea) {
 					buf.SetCell(
@@ -156,7 +184,7 @@ func (self *Plot) renderDot(buf *Buffer, drawArea image.Rectangle, maxVal float6
 			line, startX := self.visibleLine(data, drawArea)
 			for j := 0; j < len(line) && j*self.HorizontalScale < drawArea.Dx(); j++ {
 				val := line[j]
-				height := int((val / maxVal) * float64(drawArea.Dy()-1))
+				height := int(((val - minVal) / h) * float64(drawArea.Dy()-1))
 				buf.SetCell(
 					NewCell(self.DotMarkerRune, NewStyle(SelectColor(self.LineColors, i))),
 					image.Pt(startX+(j*self.HorizontalScale), drawArea.Max.Y-1-height),
@@ -166,7 +194,7 @@ func (self *Plot) renderDot(buf *Buffer, drawArea image.Rectangle, maxVal float6
 	}
 }
 
-func (self *Plot) plotAxes(buf *Buffer, maxVal float64) {
+func (self *Plot) plotAxes(buf *Buffer, minVal, maxVal float64) {
 	// draw origin cell
 	buf.SetCell(
 		NewCell(BOTTOM_LEFT, NewStyle(ColorWhite)),
@@ -207,31 +235,29 @@ func (self *Plot) plotAxes(buf *Buffer, maxVal float64) {
 		x += (len(label) + xAxisLabelsGap) * self.HorizontalScale
 	}
 	// draw y axis labels
-	verticalScale := maxVal / float64(self.Inner.Dy()-xAxisLabelsHeight-1)
-	for i := 0; i*(yAxisLabelsGap+1) < self.Inner.Dy()-1; i++ {
-		buf.SetString(
-			fmt.Sprintf("%.2f", float64(i)*verticalScale*(yAxisLabelsGap+1)),
-			NewStyle(ColorWhite),
-			image.Pt(self.Inner.Min.X, self.Inner.Max.Y-(i*(yAxisLabelsGap+1))-2),
-		)
+	if rows := self.Inner.Dy() - xAxisLabelsHeight - 1; rows > 0 {
+		verticalScale := (maxVal - minVal) / float64(rows)
+		for i := 0; i*(yAxisLabelsGap+1) < self.Inner.Dy()-1; i++ {
+			label := fmt.Sprintf("%.2f", minVal+float64(i)*verticalScale*(yAxisLabelsGap+1))
+			if len(label) > yAxisLabelsWidth {
+				label = label[:yAxisLabelsWidth]
+			}
+			buf.SetString(
+				label,
+				NewStyle(ColorWhite),
+				image.Pt(self.Inner.Min.X, self.Inner.Max.Y-(i*(yAxisLabelsGap+1))-2),
+			)
+		}
 	}
 }
 
 func (self *Plot) Draw(buf *Buffer) {
 	self.Block.Draw(buf)
 
-	maxVal := self.MaxVal
-	if maxVal == 0 {
-		maxVal, _ = GetMaxFloat64From2dSlice(self.Data)
-	}
-	if maxVal <= 0 {
-		// No data, or all zeros: keep the scale finite so heights do not
-		// turn into NaN (#282).
-		maxVal = 1
-	}
+	minVal, maxVal := self.yRange()
 
 	if self.ShowAxes {
-		self.plotAxes(buf, maxVal)
+		self.plotAxes(buf, minVal, maxVal)
 	}
 
 	drawArea := self.Inner
@@ -244,8 +270,8 @@ func (self *Plot) Draw(buf *Buffer) {
 
 	switch self.Marker {
 	case MarkerBraille:
-		self.renderBraille(buf, drawArea, maxVal)
+		self.renderBraille(buf, drawArea, minVal, maxVal)
 	case MarkerDot:
-		self.renderDot(buf, drawArea, maxVal)
+		self.renderDot(buf, drawArea, minVal, maxVal)
 	}
 }
