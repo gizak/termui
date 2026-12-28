@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Table.ColumnSeparator` hides the │ between columns; cells keep their
+  positions so `ColumnWidths` keep their meaning, and with `FillRow` the
+  blank separator cell carries the row background [#319] [#246] [#252] [#278]
 - `Spinner`: an animated loading indicator with customisable frames, label,
   label placement and format string [#193] [#338]
 - `HorizontalStackedBar`: a horizontal orientation for stacked bars — segments
@@ -217,6 +220,10 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#339]: https://github.com/gizak/termui/pull/339
 [#193]: https://github.com/gizak/termui/issues/193
 [#338]: https://github.com/gizak/termui/pull/338
+[#319]: https://github.com/gizak/termui/pull/319
+[#246]: https://github.com/gizak/termui/pull/246
+[#252]: https://github.com/gizak/termui/issues/252
+[#278]: https://github.com/gizak/termui/issues/278
 [#229]: https://github.com/gizak/termui/issues/229
 [#326]: https://github.com/gizak/termui/issues/326
 [#337]: https://github.com/gizak/termui/pull/337

@@ -142,3 +142,62 @@ func deepCopyRows(rows [][]string) [][]string {
 	}
 	return out
 }
+
+// Separators render by default and disappear with ColumnSeparator=false,
+// but the cells of each column stay in place: hiding is not reclaiming
+// (ColumnWidths keep their meaning). See #319, #246.
+func TestTableColumnSeparator(t *testing.T) {
+	newTable := func() *Table {
+		tbl := NewTable()
+		tbl.Rows = [][]string{{"abcd", "efgh", "ijkl"}}
+		tbl.ColumnWidths = []int{4, 4, 4}
+		tbl.RowSeparator = false
+		tbl.SetRect(0, 0, 16, 4)
+		return tbl
+	}
+
+	// Default: vertical separators after each 4-wide column at x=5, 10, 15.
+	buf := ui.NewBuffer(newTable().GetRect())
+	newTable().Draw(buf)
+	for _, x := range []int{5, 10} {
+		if got := buf.GetCell(image.Pt(x, 1)).Rune; got != ui.VERTICAL_LINE {
+			t.Fatalf("default: separator at x=%d is %q, want %q", x, got, ui.VERTICAL_LINE)
+		}
+	}
+
+	// Hidden: those cells go blank and the columns do not move.
+	tbl := newTable()
+	tbl.ColumnSeparator = false
+	buf = ui.NewBuffer(tbl.GetRect())
+	tbl.Draw(buf)
+	for _, x := range []int{5, 10} {
+		if got := buf.GetCell(image.Pt(x, 1)).Rune; got != ' ' {
+			t.Fatalf("hidden: separator cell at x=%d is %q, want blank", x, got)
+		}
+	}
+	for col, want := range map[int]rune{0: 'a', 1: 'e', 2: 'i'} {
+		if got := buf.GetCell(image.Pt(col*5+1, 1)).Rune; got != want {
+			t.Fatalf("hidden: column %d starts with %q, want %q (positions must not move)", col, got, want)
+		}
+	}
+}
+
+// With FillRow, hidden separator cells still carry the row background so
+// the row looks continuous.
+func TestTableColumnSeparatorHiddenWithFillRow(t *testing.T) {
+	tbl := NewTable()
+	tbl.Rows = [][]string{{"abcd", "efgh"}}
+	tbl.ColumnWidths = []int{4, 4}
+	tbl.RowSeparator = false
+	tbl.ColumnSeparator = false
+	tbl.FillRow = true
+	tbl.TextStyle = ui.NewStyle(ui.ColorWhite, ui.ColorBlue)
+	tbl.SetRect(0, 0, 12, 4)
+
+	buf := ui.NewBuffer(tbl.GetRect())
+	tbl.Draw(buf)
+	cell := buf.GetCell(image.Pt(5, 1))
+	if cell.Rune != ' ' || cell.Style.Bg != ui.ColorBlue {
+		t.Fatalf("hidden separator with FillRow: got rune %q bg %v, want blank with the row background", cell.Rune, cell.Style.Bg)
+	}
+}
