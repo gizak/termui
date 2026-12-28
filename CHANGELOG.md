@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own style across breaks, long words are broken at the line end, and
   double-width runes count as two columns; `List` computes its window in
   lines so wrapped rows no longer hide the selected row [#296] [#301]
+- Widget default colour and style slices are cloned per widget, so configuring
+  one plot or chart no longer recolours the other widgets or the theme [#324]
 - `Gauge`: the label is drawn in a colour that contrasts with the bar instead of
   relying on reverse video, which made it invisible on light bars and with
   termbox-go 1.1.1 [#306] [#315]
@@ -192,6 +194,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#315]: https://github.com/gizak/termui/issues/315
 [#296]: https://github.com/gizak/termui/issues/296
 [#301]: https://github.com/gizak/termui/issues/301
+[#324]: https://github.com/gizak/termui/pull/324
 [#326]: https://github.com/gizak/termui/issues/326
 [#337]: https://github.com/gizak/termui/pull/337
 [#327]: https://github.com/gizak/termui/pull/327
