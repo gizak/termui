@@ -8,6 +8,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 
 	ui "github.com/gizak/termui/v3"
@@ -21,11 +22,12 @@ func main() {
 	defer ui.Close()
 
 	bc := widgets.NewBarChart()
-	bc.Data = []float64{3, 2, 5, 3, 9, 3}
+	bc.Data = []float64{100, 1, 55, 0.5, 75, 23}
+	bc.NumFormatter = func(n float64) string { return fmt.Sprintf("%.1f%%", n) }
 	bc.Labels = []string{"S0", "S1", "S2", "S3", "S4", "S5"}
 	bc.Title = "Bar Chart"
 	bc.SetRect(5, 5, 100, 25)
-	bc.BarWidth = 5
+	bc.BarWidth = 9
 	bc.BarColors = []ui.Color{ui.ColorRed, ui.ColorGreen}
 	bc.LabelStyles = []ui.Style{ui.NewStyle(ui.ColorBlue)}
 	bc.NumStyles = []ui.Style{ui.NewStyle(ui.ColorYellow)}

@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `BarChart` centres formatted values within each bar and draws a full row
+  for small positive values that would otherwise round down to zero.
+  Thanks to @nuxy for the report and original proposal [#285] [#284]
 - `PieChart`: labels sit at 0.6 radius and are centred on their anchor, so they
   rest on their own slice instead of floating inside the pie or leaning right;
   the `PieChartLabel` callback signature is unchanged [#340]
@@ -218,6 +221,8 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#345]: https://github.com/gizak/termui/pull/345
 [#248]: https://github.com/gizak/termui/issues/248
 [#282]: https://github.com/gizak/termui/issues/282
+[#284]: https://github.com/gizak/termui/pull/284
+[#285]: https://github.com/gizak/termui/issues/285
 [#250]: https://github.com/gizak/termui/issues/250
 [#306]: https://github.com/gizak/termui/issues/306
 [#315]: https://github.com/gizak/termui/issues/315
