@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Grid`: adjacent rows and columns share the same rounded edge, so two
+  quarter-width columns line up with a half-width column [#317]
 - `PieChart`: labels sit at 0.6 radius and are centred on their anchor, so they
   rest on their own slice instead of floating inside the pie or leaning right;
   the `PieChartLabel` callback signature is unchanged [#340]
@@ -221,6 +223,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#250]: https://github.com/gizak/termui/issues/250
 [#306]: https://github.com/gizak/termui/issues/306
 [#315]: https://github.com/gizak/termui/issues/315
+[#317]: https://github.com/gizak/termui/issues/317
 [#296]: https://github.com/gizak/termui/issues/296
 [#301]: https://github.com/gizak/termui/issues/301
 [#324]: https://github.com/gizak/termui/pull/324
