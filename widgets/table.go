@@ -22,14 +22,15 @@ Table is like:
 */
 type Table struct {
 	Block
-	Rows          [][]string
-	ColumnWidths  []int
-	TextStyle     Style
-	TextWrap      bool
-	RowSeparator  bool
-	TextAlignment Alignment
-	RowStyles     map[int]Style
-	FillRow       bool
+	Rows            [][]string
+	ColumnWidths    []int
+	TextStyle       Style
+	TextWrap        bool
+	RowSeparator    bool
+	ColumnSeparator bool
+	TextAlignment   Alignment
+	RowStyles       map[int]Style
+	FillRow         bool
 
 	// ColumnResizer is called on each Draw. Can be used for custom column sizing.
 	ColumnResizer func()
@@ -37,11 +38,12 @@ type Table struct {
 
 func NewTable() *Table {
 	return &Table{
-		Block:         *NewBlock(),
-		TextStyle:     Theme.Table.Text,
-		RowSeparator:  true,
-		RowStyles:     make(map[int]Style),
-		ColumnResizer: func() {},
+		Block:           *NewBlock(),
+		TextStyle:       Theme.Table.Text,
+		RowSeparator:    true,
+		ColumnSeparator: true,
+		RowStyles:       make(map[int]Style),
+		ColumnResizer:   func() {},
 	}
 }
 
@@ -130,19 +132,23 @@ func (self *Table) Draw(buf *Buffer) {
 				colXCoordinate += columnWidths[j] + 1
 			}
 
-			// draw vertical separators on every line of the row
-			separatorXCoordinate := self.Inner.Min.X
-			verticalCell := NewCell(VERTICAL_LINE, separatorStyle)
-			for i, width := range columnWidths {
-				if self.FillRow && i < len(columnWidths)-1 {
-					verticalCell.Style.Bg = rowStyle.Bg
-				} else {
-					verticalCell.Style.Bg = self.Block.BorderStyle.Bg
-				}
+			// draw vertical separators on every line of the row. Hiding them
+			// leaves the separator cell blank — column positions are
+			// unchanged, so ColumnWidths keep their meaning.
+			if self.ColumnSeparator {
+				separatorXCoordinate := self.Inner.Min.X
+				verticalCell := NewCell(VERTICAL_LINE, separatorStyle)
+				for i, width := range columnWidths {
+					if self.FillRow && i < len(columnWidths)-1 {
+						verticalCell.Style.Bg = rowStyle.Bg
+					} else {
+						verticalCell.Style.Bg = self.Block.BorderStyle.Bg
+					}
 
-				separatorXCoordinate += width
-				buf.SetCell(verticalCell, image.Pt(separatorXCoordinate, yCoordinate))
-				separatorXCoordinate++
+					separatorXCoordinate += width
+					buf.SetCell(verticalCell, image.Pt(separatorXCoordinate, yCoordinate))
+					separatorXCoordinate++
+				}
 			}
 
 			yCoordinate++
