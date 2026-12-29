@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [master]
   pull_request:
+    # Evidence depends on the PR title and body as well as the tree.
+    types: [opened, reopened, synchronize, edited]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15-intel, windows-latest]
+        os: [ubuntu-latest, macos-15, windows-latest]
         go: ['1.19', 'stable']
     steps:
       - uses: actions/checkout@v7
@@ -82,3 +84,31 @@ jobs:
         run: command -v tmux >/dev/null || sudo apt-get install -y tmux
       - name: Run every example
         run: scripts/smoke.sh
+
+  gate:
+    # Manual runs have no PR evidence and must not satisfy the required check.
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Manual CI passed' || 'CI passed' }}
+    needs: [test, lint, smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every dependency to succeed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length > 0 and all(.[]; . == "success")' <<< "$RESULTS"
+
+      # Compare the tested merge tree with its first parent (the PR base).
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check PR evidence
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash scripts/check-evidence.sh HEAD^1
+      - name: Test evidence checks
+        if: github.event_name == 'pull_request'
+        run: bash scripts/test-evidence.sh
