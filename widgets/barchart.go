@@ -49,9 +49,9 @@ func (self *BarChart) Draw(buf *Buffer) {
 	barXCoordinate := self.Inner.Min.X
 
 	for i, data := range self.Data {
-		if data > 0 {
-			// draw bar
-			height := int((data / maxVal) * float64(self.Inner.Dy()-1))
+		if data > 0 && self.Inner.Dy() > 1 {
+			// A positive value smaller than one row still needs a full-width base.
+			height := MaxInt(1, int((data/maxVal)*float64(self.Inner.Dy()-1)))
 			for x := barXCoordinate; x < MinInt(barXCoordinate+self.BarWidth, self.Inner.Max.X); x++ {
 				for y := self.Inner.Max.Y - 2; y > (self.Inner.Max.Y-2)-height; y-- {
 					c := NewCell(' ', NewStyle(ColorClear, SelectColor(self.BarColors, i)))
@@ -72,10 +72,12 @@ func (self *BarChart) Draw(buf *Buffer) {
 		}
 
 		// draw number
-		numberXCoordinate := barXCoordinate + int((float64(self.BarWidth) / 2))
-		if numberXCoordinate <= self.Inner.Max.X {
+		width := MinInt(self.BarWidth, self.Inner.Max.X-barXCoordinate)
+		if width > 0 && self.Inner.Dy() > 1 {
+			number := TrimString(self.NumFormatter(data), width)
+			numberXCoordinate := barXCoordinate + width/2 - rw.StringWidth(number)/2
 			buf.SetString(
-				self.NumFormatter(data),
+				number,
 				NewStyle(
 					SelectStyle(self.NumStyles, i+1).Fg,
 					SelectColor(self.BarColors, i),
