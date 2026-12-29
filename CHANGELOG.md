@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Table.TextWrap` wraps long cell text onto following lines instead of
   truncating it; `Draw` never modifies `Table.Rows` [#154]
 
+- `TextBox` and `Form`: single-line input widgets. `TextBox` stores text as
+  cells (the cursor moves over characters, never bytes, and the cursor is
+  drawn with reverse video); `Form` renders named fields, routes keys to the
+  active field, starts unfocused so apps keep `q` for quitting, and submits
+  via `OnSubmit` [#34] [#129] [#316]
+
 ### Fixed
 
 - `PieChart`: labels sit at 0.6 radius and are centred on their anchor, so they
