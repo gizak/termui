@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `PieChart`: labels sit at 0.6 radius and are centred on their anchor, so they
+  rest on their own slice instead of floating inside the pie or leaning right;
+  the `PieChartLabel` callback signature is unchanged [#340]
 - `List`: the selected row keeps its inline colour tags instead of being flattened to
   `SelectedRowStyle` [#248]
 - `Plot`: a series with fewer than two points, or data that is all zero, no longer
@@ -228,6 +231,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#278]: https://github.com/gizak/termui/issues/278
 [#289]: https://github.com/gizak/termui/pull/289
 [#325]: https://github.com/gizak/termui/issues/325
+[#340]: https://github.com/gizak/termui/pull/340
 [#229]: https://github.com/gizak/termui/issues/229
 [#326]: https://github.com/gizak/termui/issues/326
 [#337]: https://github.com/gizak/termui/pull/337

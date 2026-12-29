@@ -48,7 +48,6 @@ func (self *PieChart) Draw(buf *Buffer) {
 	}
 
 	borderCircle := &circle{center, radius}
-	middleCircle := circle{Point: center, radius: radius / 2.0}
 
 	// draw sectors
 	phi := self.AngleOffset
@@ -63,16 +62,22 @@ func (self *PieChart) Draw(buf *Buffer) {
 
 	// draw labels
 	if self.LabelFormatter != nil {
-		phi = self.AngleOffset
+		phi := self.AngleOffset
+		labelRadius := radius * 0.6
+		labelCircle := circle{Point: center, radius: labelRadius}
 		for i, size := range sliceSizes {
-			labelPoint := middleCircle.at(phi + size/2.0)
+			labelPoint := labelCircle.at(phi + size/2.0)
+			text := self.LabelFormatter(i, self.Data[i])
+			textX := labelPoint.X - len(text)/2
+			textY := labelPoint.Y
 			if len(self.Data) == 1 {
-				labelPoint = center
+				textX = center.X - len(text)/2
+				textY = center.Y
 			}
 			buf.SetString(
-				self.LabelFormatter(i, self.Data[i]),
+				text,
 				NewStyle(SelectColor(self.Colors, i)),
-				image.Pt(labelPoint.X, labelPoint.Y),
+				image.Pt(textX, textY),
 			)
 			phi += size
 		}
