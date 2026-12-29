@@ -2,6 +2,7 @@
 // Use of this source code is governed by a MIT license that can
 // be found in the LICENSE file.
 
+//go:build ignore
 // +build ignore
 
 package main
@@ -22,7 +23,7 @@ func main() {
 	hsbc := widgets.NewHorizontalStackedBar()
 	hsbc.Title = "Student's Marks: X-Axis=Grade% (Math, English, Science, Computer Science), Y-Axis=Name"
 	hsbc.Labels = []string{"Ken", "Rob", "Dennis", "Linus"}
-	
+
 	hsbc.Data = make([][]float64, 4)
 	hsbc.Data[0] = []float64{90, 85, 90, 80}
 	hsbc.Data[1] = []float64{70, 85, 75, 60}
