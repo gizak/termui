@@ -50,15 +50,15 @@ Examples take over the terminal, so they are awkward to drive from a non-interac
 shell. They run fine inside tmux, which is also how CI exercises them:
 
 ```sh
-tmux new-session -d -s termui -x 120 -y 40 'go run _examples/demo.go'
-tmux capture-pane -p -t termui     # what was rendered
-tmux send-keys -t termui q         # every example exits on q (or Ctrl-C)
+tmux -L termui-dev new-session -d -s termui -x 120 -y 40 'go run _examples/demo.go'
+tmux -L termui-dev capture-pane -p -t termui     # what was rendered
+tmux -L termui-dev send-keys -t termui q         # every example exits on q (or Ctrl-C)
 ```
 
 The session closes by itself when the example exits. `scripts/smoke.sh` automates this
 for every example: it builds each one, runs it in a tmux pane, checks that the expected
 text was rendered, sends `q`, and checks the exit status. Run it with `make smoke`; CI
-runs the same script on every push.
+runs the same script on PRs and pushes to `master`.
 
 If you use Rex instead of tmux, [Developing termui with Rex](docs/developing-with-rex.md)
 is the equivalent loop.
@@ -68,18 +68,19 @@ is the equivalent loop.
 1. **For anything larger than a bug fix, open an issue first.** Describe the problem and
    the proposed API so maintainers can agree on the shape before code exists. Large
    unannounced PRs tend to sit unreviewed.
-2. **Add tests** for behaviour you add or fix. Golden-buffer tests (compare the `Buffer`
-   a widget draws against an expected one) are the house style.
-3. **Update `CHANGELOG.md`** under **Unreleased**, following
-   [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+2. **Add tests** for behaviour you add or fix. For widget output, compare the `Buffer`
+   a widget draws against an expected one. Show that the test fails on `master` and
+   passes on your branch.
+3. **Update `CHANGELOG.md`** for user-visible changes under **Unreleased**, with
+   `[#issue]` link references following [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 4. **Update examples** if they demonstrate the behaviour you changed.
-5. Make sure `gofmt`, `go vet ./...`, and `go test ./...` pass, and `make smoke` if you
-   touched an example. CI runs the same on Linux, macOS, and Windows, on the minimum
-   supported Go and the latest release.
-6. **Bug fixes come with a test and a recording.** The test is a golden-buffer check of
-   the widget's output (see `widgets/list_test.go` for the pattern). The recording is a
-   BEFORE/AFTER GIF under `docs/fixes/<issue>.gif`, linked from the PR, produced with
-   `internal/cmd/beforeafter`:
+5. `gofmt -l .` must print nothing. Run `go vet ./...`, `go test ./...` and `make smoke`
+   for every change. Run `go vet <file>` on each changed Go file under `_examples/`,
+   `_test/` and `_repro/`, which `./...` skips.
+6. **Bug fixes come with a test, repro and recording.** Use a `fix:` or `fix(scope):`
+   PR title. Include a golden-buffer test (see `widgets/list_test.go`), a standalone
+   `_repro/<issue>/main.go` and `docs/fixes/<issue>/before_after.gif`. Use the same
+   repro source for both builds, copying it into a clean `master` worktree first:
 
    ```sh
    go build -o /tmp/before _repro/<issue>/main.go   # on master
@@ -91,20 +92,67 @@ is the equivalent loop.
 
    Put the reproduction program in `_repro/<issue>/main.go` (an `//go:build ignore`
    program like the examples, with the exact recording command in its header) so a
-   reviewer can regenerate the GIF. An existing example works too when it shows the bug.
+   reviewer can regenerate the GIF. Watch it before pushing. Embed it in the PR with
+   `![before and after](https://raw.githubusercontent.com/<owner>/<repo>/<commit-sha>/docs/fixes/<issue>/before_after.gif)`.
+   Use a commit in the PR containing the recording so the link survives branch deletion.
 
    It runs both programs side by side in tmux, sends them the same keys, and renders the
    screens as an animated GIF. It needs tmux, ImageMagick and ffmpeg.
 
-Commit messages follow a light `type: summary` convention (`feat:`, `fix:`, `docs:`,
+CI checks that recordings referenced in the PR exist in the proposed merge.
+For `fix:` or `fix(scope):` titles or a checked **Bug fix** box, it also requires
+a changed test and a matching repro. Reviewers still check that the test reproduces
+the bug, the link works and the recording shows the fix.
+
+Commit messages and PR titles follow a light `type: summary` convention (`feat:`, `fix:`, `docs:`,
 `chore:`, `refactor:`), as seen in `git log`.
 
-## Branches and releases
+## Branches and merges
 
-`main` is the only long-lived branch and always holds the next release. Releases are
-Git tags following [Semantic Versioning](https://semver.org/spec/v2.0.0.html); a new
+Branch from the latest `master`. Use one worktree per concurrent PR. Use `docs-…`
+for documentation branches because the existing `docs` ref prevents `docs/…`.
+Keep your branch current by merging `origin/master` rather than force-pushing a
+replacement tree. Submit a PR; never push directly to `master`.
+
+Maintainers: review the complete diff against the request, including evidence.
+Require `CI passed` and all other required checks on the up-to-date candidate.
+Merge only the reviewed head using a merge commit:
+
+```sh
+gh pr merge <number> --merge --match-head-commit <reviewed-sha>
+```
+
+If the candidate changes, review and test again. Verify the merge parents,
+ancestry on `origin/master` and tree against the reviewed candidate before
+deleting only that PR's branch.
+
+### Enabling the GitHub ruleset
+
+[`.github/master.ruleset.json`](.github/master.ruleset.json) is the GitHub
+API configuration, not an automatically applied workflow. It requires an
+up-to-date PR, resolved conversations, a merge commit and `CI passed` from
+GitHub Actions (app `15368`), including for admins. It does not require a
+second reviewer.
+
+After the workflow lands and `CI passed` has succeeded, update open branches
+from `master` so their PRs have the new check. An administrator can then
+inspect existing rules, create this ruleset once and verify enforcement:
+
+```sh
+gh api repos/gizak/termui/rulesets
+gh api --method POST repos/gizak/termui/rulesets --input .github/master.ruleset.json
+gh api repos/gizak/termui/rules/branches/master
+```
+
+For an existing ruleset, compare its configuration first and update it by ID
+with `PUT` instead of creating a duplicate. When adding mandatory jobs to
+`ci.yml`, include them in `gate.needs`; keep the required check name stable.
+
+## Releases
+
+Releases are Git tags following [Semantic Versioning](https://semver.org/spec/v2.0.0.html); a new
 major version gets a new module path (`/v3`, `/v4`, …) so that older majors stay
-importable. Please branch from `main` for your work.
+importable.
 
 ## License
 
