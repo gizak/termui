@@ -51,7 +51,16 @@ func (self *BarChart) Draw(buf *Buffer) {
 	for i, data := range self.Data {
 		if data > 0 {
 			// draw bar
-			height := int((data / maxVal) * float64(self.Inner.Dy()-1))
+			maxHeight := self.Inner.Dy() - 1
+			height := int((data / maxVal) * float64(maxHeight))
+			if maxHeight <= 0 {
+				height = 0
+			} else if height < 1 {
+				// A positive value must stay visible even when it is < 1 cell.
+				height = 1
+			} else if height > maxHeight {
+				height = maxHeight
+			}
 			for x := barXCoordinate; x < MinInt(barXCoordinate+self.BarWidth, self.Inner.Max.X); x++ {
 				for y := self.Inner.Max.Y - 2; y > (self.Inner.Max.Y-2)-height; y-- {
 					c := NewCell(' ', NewStyle(ColorClear, SelectColor(self.BarColors, i)))
@@ -71,11 +80,19 @@ func (self *BarChart) Draw(buf *Buffer) {
 			)
 		}
 
-		// draw number
-		numberXCoordinate := barXCoordinate + int((float64(self.BarWidth) / 2))
-		if numberXCoordinate <= self.Inner.Max.X {
+		// draw number: centre it inside the bar and trim it to BarWidth so
+		// long formatted values cannot bleed into the next bar.
+		numberText := self.NumFormatter(data)
+		if self.BarWidth > 0 {
+			numberText = TrimString(numberText, self.BarWidth)
+		}
+		numberXCoordinate := barXCoordinate + (self.BarWidth-rw.StringWidth(numberText))/2
+		if numberXCoordinate < barXCoordinate {
+			numberXCoordinate = barXCoordinate
+		}
+		if numberXCoordinate < self.Inner.Max.X && numberText != "" {
 			buf.SetString(
-				self.NumFormatter(data),
+				numberText,
 				NewStyle(
 					SelectStyle(self.NumStyles, i+1).Fg,
 					SelectColor(self.BarColors, i),
