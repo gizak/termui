@@ -143,3 +143,53 @@ func TestFormKeyRouting(t *testing.T) {
 		t.Fatal("Escape did not unfocus")
 	}
 }
+
+// Typed characters land verbatim: space, multi-byte runes and style-markup
+// brackets are all text, never skipped or parsed.
+func TestFormTypesSpaceUnicodeAndBrackets(t *testing.T) {
+	f := NewForm("a")
+	f.Focused = true
+	keys := []string{"h", "i", "<Space>", "你", "é", "[", "r", "e", "d", "]", "(", "f", "g", ":", "r", "e", "d", ")"}
+	for _, k := range keys {
+		f.HandleKey(ui.Event{Type: ui.KeyboardEvent, ID: k})
+	}
+	if got, want := f.Values()[0], "hi 你é[red](fg:red)"; got != want {
+		t.Fatalf("Text() = %q, want %q", got, want)
+	}
+
+	tb := NewTextBox()
+	tb.InsertText("[red](fg:red)")
+	if got := tb.Text(); got != "[red](fg:red)" {
+		t.Fatalf("InsertText parsed markup: %q", got)
+	}
+	tb.SetText("[x](fg:red)")
+	if got := tb.Text(); got != "[x](fg:red)" {
+		t.Fatalf("SetText parsed markup: %q", got)
+	}
+}
+
+// Wide runes take two columns in TextBox, and Form offsets fields by the
+// label's display width.
+func TestTextBoxDrawsWideRunes(t *testing.T) {
+	tb := NewTextBox()
+	tb.Border = false
+	tb.SetRect(0, 0, 10, 1)
+	tb.SetText("你好")
+	buf := ui.NewBuffer(tb.GetRect())
+	tb.Draw(buf)
+	if got := buf.GetCell(image.Pt(tb.Inner.Min.X+2, 0)).Rune; got != '好' {
+		t.Fatalf("cell two columns after the first rune = %q, want 好", got)
+	}
+
+	f := NewForm("名")
+	f.Border = false
+	f.SetRect(0, 0, 20, 4)
+	f.Fields[0].TextBox.SetText("x")
+	buf = ui.NewBuffer(f.GetRect())
+	f.Draw(buf)
+	// label "名:" is 3 columns wide; the field starts after one gap column
+	// and the text box's own 1-cell inset.
+	if got := buf.GetCell(image.Pt(f.Inner.Min.X+5, f.Inner.Min.Y)).Rune; got != 'x' {
+		t.Fatalf("field cell = %q, want x", got)
+	}
+}

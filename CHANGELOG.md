@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Form` and `TextBox` accept space and non-ASCII keys, store typed text
+  verbatim instead of parsing it as style markup, and draw wide runes over
+  two columns [#379]
 - `PieChart`: labels sit at 0.6 radius and are centred on their anchor, so they
   rest on their own slice instead of floating inside the pie or leaning right;
   the `PieChartLabel` callback signature is unchanged [#340]
