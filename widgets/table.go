@@ -7,6 +7,8 @@ package widgets
 import (
 	"image"
 
+	rw "github.com/mattn/go-runewidth"
+
 	. "github.com/gizak/termui/v3"
 )
 
@@ -54,8 +56,19 @@ func (self *Table) Draw(buf *Buffer) {
 
 	columnWidths := self.ColumnWidths
 	if len(columnWidths) == 0 {
+		if len(self.Rows) == 0 {
+			return
+		}
 		columnCount := len(self.Rows[0])
-		columnWidth := self.Inner.Dx() / columnCount
+		if columnCount == 0 {
+			return
+		}
+		// Reserve one cell between columns for the separator so the last
+		// column does not run past Inner.Max.X and get clipped (#287).
+		columnWidth := (self.Inner.Dx() - (columnCount - 1)) / columnCount
+		if columnWidth < 1 {
+			columnWidth = 1
+		}
 		for i := 0; i < columnCount; i++ {
 			columnWidths = append(columnWidths, columnWidth)
 		}
@@ -103,29 +116,29 @@ func (self *Table) Draw(buf *Buffer) {
 			// draw row cells
 			for j := 0; j < len(rowCells); j++ {
 				col := wrappedLine(rowCells[j], line)
-				// draw row cell
-				if len(col) > columnWidths[j] || self.TextAlignment == AlignLeft {
+
+				// Clip to both the column and the widget's inner edge. Widths
+				// are measured in display cells, so wide runes cannot spill
+				// into the next column or over a separator (#287).
+				maxWidth := columnWidths[j]
+				if remaining := self.Inner.Max.X - colXCoordinate; remaining < maxWidth {
+					maxWidth = remaining
+				}
+				if maxWidth > 0 && colXCoordinate < self.Inner.Max.X {
+					col = fitCells(col, maxWidth)
+					colWidth := CellsWidth(col)
+					stringXCoordinate := colXCoordinate
+					switch self.TextAlignment {
+					case AlignCenter:
+						stringXCoordinate += (maxWidth - colWidth) / 2
+					case AlignRight:
+						stringXCoordinate += maxWidth - colWidth
+					}
 					for _, cx := range BuildCellWithXArray(col) {
 						k, cell := cx.X, cx.Cell
-						if k == columnWidths[j] || colXCoordinate+k == self.Inner.Max.X {
-							cell.Rune = ELLIPSES
-							buf.SetCell(cell, image.Pt(colXCoordinate+k-1, yCoordinate))
+						if k >= colWidth {
 							break
-						} else {
-							buf.SetCell(cell, image.Pt(colXCoordinate+k, yCoordinate))
 						}
-					}
-				} else if self.TextAlignment == AlignCenter {
-					xCoordinateOffset := (columnWidths[j] - len(col)) / 2
-					stringXCoordinate := xCoordinateOffset + colXCoordinate
-					for _, cx := range BuildCellWithXArray(col) {
-						k, cell := cx.X, cx.Cell
-						buf.SetCell(cell, image.Pt(stringXCoordinate+k, yCoordinate))
-					}
-				} else if self.TextAlignment == AlignRight {
-					stringXCoordinate := MinInt(colXCoordinate+columnWidths[j], self.Inner.Max.X) - len(col)
-					for _, cx := range BuildCellWithXArray(col) {
-						k, cell := cx.X, cx.Cell
 						buf.SetCell(cell, image.Pt(stringXCoordinate+k, yCoordinate))
 					}
 				}
@@ -161,6 +174,35 @@ func (self *Table) Draw(buf *Buffer) {
 			yCoordinate++
 		}
 	}
+}
+
+// fitCells truncates cells to width display columns. If anything is cut off,
+// the last cell becomes an ellipsis, matching the previous table look.
+func fitCells(cells []Cell, width int) []Cell {
+	if width <= 0 {
+		return nil
+	}
+	if CellsWidth(cells) <= width {
+		return cells
+	}
+	limit := width - 1
+	out := make([]Cell, 0, len(cells))
+	used := 0
+	for _, c := range cells {
+		cw := rw.RuneWidth(c.Rune)
+		if used+cw > limit {
+			break
+		}
+		out = append(out, c)
+		used += cw
+	}
+	style := StyleClear
+	if len(out) > 0 {
+		style = out[len(out)-1].Style
+	} else if len(cells) > 0 {
+		style = cells[0].Style
+	}
+	return append(out, NewCell(ELLIPSES, style))
 }
 
 // countWrappedLines reports how many text lines the cells occupy; a '\n'

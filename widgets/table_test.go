@@ -135,6 +135,91 @@ func TestTableTruncatesWithoutTextWrap(t *testing.T) {
 	}
 }
 
+// Over-long cells must be truncated inside their own column for every
+// alignment. Wide (CJK) runes count as two display cells, so counting runes
+// used to let them spill across separators and into the next column. See #287.
+func TestTableWideCellsDoNotOverflowColumns(t *testing.T) {
+	for _, alignment := range []ui.Alignment{ui.AlignLeft, ui.AlignCenter, ui.AlignRight} {
+		tbl := NewTable()
+		tbl.Rows = [][]string{{"你好吗", "12345"}}
+		tbl.ColumnWidths = []int{5, 5}
+		tbl.TextAlignment = alignment
+		tbl.RowSeparator = false
+		tbl.SetRect(0, 0, 16, 4) // col0 x=1..5, sep x=6, col1 x=7..11, sep x=12
+
+		buf := ui.NewBuffer(tbl.GetRect())
+		tbl.Draw(buf)
+
+		want := []struct {
+			x int
+			r rune
+		}{
+			{1, '你'}, {3, '好'}, {5, ui.ELLIPSES},
+			{6, ui.VERTICAL_LINE}, {7, '1'}, {8, '2'},
+		}
+		for _, tc := range want {
+			if got := buf.GetCell(image.Pt(tc.x, 1)).Rune; got != tc.r {
+				t.Errorf("alignment %v: cell x=%d is %q, want %q", alignment, tc.x, got, tc.r)
+			}
+		}
+	}
+}
+
+// Long ASCII cells truncate with an ellipsis and never overwrite the column
+// separator, regardless of alignment. See #287.
+func TestTableLongASCIIFitsColumn(t *testing.T) {
+	for _, alignment := range []ui.Alignment{ui.AlignLeft, ui.AlignCenter, ui.AlignRight} {
+		tbl := NewTable()
+		tbl.Rows = [][]string{{"abcdefgh", "12345"}}
+		tbl.ColumnWidths = []int{5, 5}
+		tbl.TextAlignment = alignment
+		tbl.RowSeparator = false
+		tbl.SetRect(0, 0, 16, 4)
+
+		buf := ui.NewBuffer(tbl.GetRect())
+		tbl.Draw(buf)
+
+		want := []struct {
+			x int
+			r rune
+		}{
+			{1, 'a'}, {2, 'b'}, {3, 'c'}, {4, 'd'}, {5, ui.ELLIPSES},
+			{6, ui.VERTICAL_LINE}, {7, '1'}, {8, '2'},
+		}
+		for _, tc := range want {
+			if got := buf.GetCell(image.Pt(tc.x, 1)).Rune; got != tc.r {
+				t.Errorf("alignment %v: cell x=%d is %q, want %q", alignment, tc.x, got, tc.r)
+			}
+		}
+	}
+}
+
+// Automatic column widths must leave room for the separator cells; otherwise
+// the last column starts too far right and gets clipped. See #287.
+func TestTableAutoColumnWidthsReserveSeparators(t *testing.T) {
+	tbl := NewTable()
+	tbl.Rows = [][]string{{"aaaaa", "bbbbb", "ccccc"}}
+	tbl.RowSeparator = false
+	tbl.SetRect(0, 0, 20, 4) // Inner width 18: (18-2)/3 = 5 cells per column
+
+	buf := ui.NewBuffer(tbl.GetRect())
+	tbl.Draw(buf)
+
+	want := []struct {
+		x int
+		r rune
+	}{
+		{1, 'a'}, {5, 'a'}, {6, ui.VERTICAL_LINE},
+		{7, 'b'}, {11, 'b'}, {12, ui.VERTICAL_LINE},
+		{13, 'c'}, {17, 'c'}, {18, ui.VERTICAL_LINE},
+	}
+	for _, tc := range want {
+		if got := buf.GetCell(image.Pt(tc.x, 1)).Rune; got != tc.r {
+			t.Errorf("cell x=%d is %q, want %q", tc.x, got, tc.r)
+		}
+	}
+}
+
 func deepCopyRows(rows [][]string) [][]string {
 	out := make([][]string, len(rows))
 	for i, r := range rows {
