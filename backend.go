@@ -24,8 +24,10 @@ func Close() {
 	tb.Close()
 }
 
+// TerminalDimensions returns the current terminal size. It reads the size
+// cached by termbox and does not force a screen sync: tb.Sync() clears and
+// repaints the whole screen, which made every refresh blink. See issue #76.
 func TerminalDimensions() (int, int) {
-	tb.Sync()
 	width, height := tb.Size()
 	return width, height
 }
