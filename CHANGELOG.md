@@ -28,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `TerminalDimensions` no longer calls `termbox.Sync()`, which cleared and
+  repainted the whole screen and made repeated renders blink [#76]
+- `BarChart` centres number labels inside each bar, trims long formatted values
+  so they stay inside the bar, and draws at least one row for small positive
+  values [#285]
+- `Table` measures cell widths in display columns, so long and wide (CJK) cells
+  truncate inside their column for every alignment, and automatic column widths
+  reserve space for separators [#287]
 - `PieChart`: labels sit at 0.6 radius and are centred on their anchor, so they
   rest on their own slice instead of floating inside the pie or leaning right;
   the `PieChartLabel` callback signature is unchanged [#340]
@@ -244,3 +252,6 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#327]: https://github.com/gizak/termui/pull/327
 [#288]: https://github.com/gizak/termui/pull/288
 [#212]: https://github.com/gizak/termui/issues/212
+[#76]: https://github.com/gizak/termui/issues/76
+[#285]: https://github.com/gizak/termui/issues/285
+[#287]: https://github.com/gizak/termui/issues/287
