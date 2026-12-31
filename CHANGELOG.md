@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `TextBox` and `Form` insert spaces (`<Space>`) and non-ASCII characters,
+  treat typed text literally instead of parsing style tags, and lay out
+  wide runes and non-ASCII labels by display width [#379]
 - Modifiers now map to the right termbox attributes: `ModifierReverse`
   renders reversed video instead of hiding the text, and `ModifierUnderline`
   underlines instead of blinking [#381]
@@ -220,6 +223,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [3.1.0]: https://github.com/gizak/termui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/gizak/termui/compare/v2.3.0...v3.0.0
 [#345]: https://github.com/gizak/termui/pull/345
+[#379]: https://github.com/gizak/termui/issues/379
 [#381]: https://github.com/gizak/termui/issues/381
 [#248]: https://github.com/gizak/termui/issues/248
 [#282]: https://github.com/gizak/termui/issues/282
