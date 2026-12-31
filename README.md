@@ -26,6 +26,8 @@ Active. **v3** is the current major version (`github.com/gizak/termui/v3`) and r
 
 Go 1.19 or newer. termui tracks the Go version shipped by the current Debian **oldstable**, which is also the minimum version exercised by CI.
 
+`Plot` (with its default `MarkerBraille`) and `Canvas` draw with Braille patterns (U+2800–U+28FF). Not every terminal font covers that range: some show empty cells, and some render the unused dots as visible circles, which makes plots look faint or wrong. If charts render oddly, switch to a font with full Braille coverage — for example Symbola or a Nerd Font.
+
 ## Installation
 
 Go modules handle everything. Import the module with the `/v3` suffix and run `go mod tidy`, or pin the latest release explicitly:
