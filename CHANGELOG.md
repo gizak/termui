@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Modifiers now map to the right termbox attributes: `ModifierReverse`
+  renders reversed video instead of hiding the text, and `ModifierUnderline`
+  underlines instead of blinking [#381]
 - `PieChart`: labels sit at 0.6 radius and are centred on their anchor, so they
   rest on their own slice instead of floating inside the pie or leaning right;
   the `PieChartLabel` callback signature is unchanged [#340]
@@ -216,6 +219,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [3.1.0]: https://github.com/gizak/termui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/gizak/termui/compare/v2.3.0...v3.0.0
 [#345]: https://github.com/gizak/termui/pull/345
+[#381]: https://github.com/gizak/termui/issues/381
 [#248]: https://github.com/gizak/termui/issues/248
 [#282]: https://github.com/gizak/termui/issues/282
 [#250]: https://github.com/gizak/termui/issues/250
