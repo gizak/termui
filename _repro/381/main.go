@@ -6,13 +6,13 @@
 //
 // Record (from repository root, with this file copied into each worktree):
 //
-//      go build -o /tmp/before381 _repro/381/main.go   # on master
-//      go build -o /tmp/after381  _repro/381/main.go   # on the fix
-//      go run ./internal/cmd/beforeafter -title "#381 ModifierReverse hides text" \
-//          -label-before "BEFORE  master" -label-after "AFTER  fix" \
-//          -before /tmp/before381 -after /tmp/after381 \
-//          -keys q -fps 4 -size 64x12 -lead 3000ms -hold 1000ms \
-//          -out docs/fixes/381/before_after.gif
+//	go build -o /tmp/before381 _repro/381/main.go   # on master
+//	go build -o /tmp/after381  _repro/381/main.go   # on the fix
+//	go run ./internal/cmd/beforeafter -title "#381 ModifierReverse hides text" \
+//	    -label-before "BEFORE  master" -label-after "AFTER  fix" \
+//	    -before /tmp/before381 -after /tmp/after381 \
+//	    -keys q -fps 4 -size 64x12 -lead 3000ms -hold 1000ms \
+//	    -out docs/fixes/381/before_after.gif
 package main
 
 import (
