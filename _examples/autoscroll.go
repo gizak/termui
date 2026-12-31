@@ -33,13 +33,14 @@ func main() {
 	// Wrap long log rows instead of truncating them by N characters yourself (#325).
 	l.WrapText = true
 	l.SetRect(0, 0, 46, 12)
+	l.ScrollBottom() // start following the newest row
 
 	ui.Render(l)
 
 	previousKey := ""
 	tick := time.NewTicker(1 * time.Second)
 	uiEvents := ui.PollEvents()
-	counter := 3
+	counter := 2
 	for {
 		select {
 		case <-tick.C:
