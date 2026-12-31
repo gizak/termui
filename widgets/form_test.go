@@ -179,7 +179,7 @@ func TestFormInsertsSpacesUnicodeAndBrackets(t *testing.T) {
 	want := ui.NewBuffer(form.GetRect())
 	labelStyle := ui.NewStyle(ui.Theme.Plot.Axes, ui.ColorClear, ui.ModifierBold)
 	want.SetString("name:", labelStyle, image.Pt(1, 1))
-	x := 1 + len("name:")
+	x := 1 + len("name:") + 1
 	for _, r := range []rune(wantText) {
 		want.SetCell(ui.NewCell(r, ui.Theme.Paragraph.Text), image.Pt(x, 1))
 		x += rw.RuneWidth(r)

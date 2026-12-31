@@ -139,7 +139,7 @@ func (self *Form) Draw(buf *ui.Buffer) {
 		field.TextBox.TextStyle = ui.Theme.Paragraph.Text
 		field.TextBox.Border = false
 		labelWidth := rw.StringWidth(label)
-		field.TextBox.SetRect(self.Inner.Min.X+labelWidth-1, yCoordinate, self.Inner.Max.X, yCoordinate+1)
+		field.TextBox.SetRect(self.Inner.Min.X+labelWidth, yCoordinate, self.Inner.Max.X, yCoordinate+1)
 		field.TextBox.Draw(buf)
 
 		yCoordinate++
