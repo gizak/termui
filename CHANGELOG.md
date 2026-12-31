@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   blank separator cell carries the row background [#319] [#246] [#252] [#278]
 - `_examples/autoscroll.go`: an auto-scrolling list example with styled and
   multi-byte rows [#289] [#325]
+  (wraps long rows with `WrapText` and follows the tail with `ScrollBottom`)
 - `Spinner`: an animated loading indicator with customisable frames, label,
   label placement and format string [#193] [#338]
 - `HorizontalStackedBar`: a horizontal orientation for stacked bars — segments
