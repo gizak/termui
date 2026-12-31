@@ -18,6 +18,23 @@ type Drawable interface {
 	sync.Locker
 }
 
+// termAttrs translates termui's modifier bits to termbox's attribute bits.
+// They are not the same: termbox's AttrBlink is 1<<10 and AttrHidden is 1<<11,
+// whereas underline is 1<<13 and reverse video is 1<<15 (#381).
+func termAttrs(s Style) (fg, bg tb.Attribute) {
+	fg = tb.Attribute(s.Fg + 1)
+	if s.Modifier&ModifierBold != 0 {
+		fg |= tb.AttrBold
+	}
+	if s.Modifier&ModifierUnderline != 0 {
+		fg |= tb.AttrUnderline
+	}
+	if s.Modifier&ModifierReverse != 0 {
+		fg |= tb.AttrReverse
+	}
+	return fg, tb.Attribute(s.Bg + 1)
+}
+
 func Render(items ...Drawable) {
 	for _, item := range items {
 		buf := NewBuffer(item.GetRect())
@@ -26,11 +43,8 @@ func Render(items ...Drawable) {
 		item.Unlock()
 		for point, cell := range buf.CellMap {
 			if point.In(buf.Rectangle) {
-				tb.SetCell(
-					point.X, point.Y,
-					cell.Rune,
-					tb.Attribute(cell.Style.Fg+1)|tb.Attribute(cell.Style.Modifier), tb.Attribute(cell.Style.Bg+1),
-				)
+				fg, bg := termAttrs(cell.Style)
+				tb.SetCell(point.X, point.Y, cell.Rune, fg, bg)
 			}
 		}
 	}
