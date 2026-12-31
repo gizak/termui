@@ -6,8 +6,9 @@ package widgets
 
 import (
 	"image"
-
 	"testing"
+
+	rw "github.com/mattn/go-runewidth"
 
 	ui "github.com/gizak/termui/v3"
 )
@@ -141,5 +142,84 @@ func TestFormKeyRouting(t *testing.T) {
 	form.HandleKey(ui.Event{Type: ui.KeyboardEvent, ID: "<Escape>"})
 	if form.Focused {
 		t.Fatal("Escape did not unfocus")
+	}
+}
+
+// Typed input is literal: spaces (<Space>) and non-ASCII characters are
+// inserted, and style markup typed by the user stays verbatim. See #379.
+func TestFormInsertsSpacesUnicodeAndBrackets(t *testing.T) {
+	form := NewForm("name")
+	form.SetRect(0, 0, 44, 4)
+	if !form.HandleKey(ui.Event{Type: ui.KeyboardEvent, ID: "<Enter>"}) {
+		t.Fatal("Enter must focus the form")
+	}
+
+	typed := []string{"h", "i", "<Space>", "你", "é", "[", "r", "e", "d", "]", "(", "f", "g", ":", "r", "e", "d", ")"}
+	for _, id := range typed {
+		form.HandleKey(ui.Event{Type: ui.KeyboardEvent, ID: id})
+	}
+
+	wantText := "hi 你é[red](fg:red)"
+	if got := form.Values()[0]; got != wantText {
+		t.Fatalf("typed text = %q, want %q", got, wantText)
+	}
+
+	// Named keys and control sequences are still not inserted.
+	for _, id := range []string{"<Tab>", "<C-x>", "<F1>", "<Up>", "<C-c>"} {
+		form.HandleKey(ui.Event{Type: ui.KeyboardEvent, ID: id})
+	}
+	if got := form.Values()[0]; got != wantText {
+		t.Fatalf("named key inserted text: got %q, want %q", got, wantText)
+	}
+
+	// Golden-buffer comparison of the focused label row: label starts at x=1
+	// and text follows immediately, with the cursor as reverse video.
+	got := ui.NewBuffer(form.GetRect())
+	form.Draw(got)
+	want := ui.NewBuffer(form.GetRect())
+	labelStyle := ui.NewStyle(ui.Theme.Plot.Axes, ui.ColorClear, ui.ModifierBold)
+	want.SetString("name:", labelStyle, image.Pt(1, 1))
+	x := 1 + len("name:")
+	for _, r := range []rune(wantText) {
+		want.SetCell(ui.NewCell(r, ui.Theme.Paragraph.Text), image.Pt(x, 1))
+		x += rw.RuneWidth(r)
+	}
+	want.SetCell(ui.Cell{Rune: ' ', Style: ui.NewStyle(ui.Theme.Paragraph.Text.Fg, ui.Theme.Paragraph.Text.Bg, ui.ModifierReverse)}, image.Pt(x, 1))
+	for px := form.Inner.Min.X; px < form.Inner.Max.X; px++ {
+		pt := image.Pt(px, 1)
+		if g, w := got.GetCell(pt), want.GetCell(pt); g != w {
+			t.Errorf("row 1 at %v: got %+v, want %+v", pt, g, w)
+		}
+	}
+}
+
+// TextBox.Draw advances by rune width, so double-width CJK runes take two
+// columns instead of overlapping the next rune. See #379.
+func TestTextBoxDrawsWideRunesAtTwoColumns(t *testing.T) {
+	tb := NewTextBox()
+	tb.Border = false
+	tb.SetText("你a")
+	tb.SetRect(0, 0, 12, 2)
+
+	buf := ui.NewBuffer(tb.GetRect())
+	tb.Draw(buf)
+
+	// Inner starts at (1,1) because Block insets Inner by 1.
+	x0 := tb.Inner.Min.X
+	if c := buf.GetCell(image.Pt(x0, 1)); c.Rune != '你' {
+		t.Errorf("x=%d: got %q, want '你'", x0, c.Rune)
+	}
+	if c := buf.GetCell(image.Pt(x0+2, 1)); c.Rune != 'a' {
+		t.Errorf("x=%d: got %q, want 'a' two columns after '你'", x0+2, c.Rune)
+	}
+	// Cursor after '你a' sits two columns further right.
+	if c := buf.GetCell(image.Pt(x0+3, 1)); c.Rune != ' ' || c.Style.Modifier&ui.ModifierReverse == 0 {
+		t.Errorf("cursor at x=%d: got %q modifier %v, want reverse-video space", x0+3, c.Rune, c.Style.Modifier)
+	}
+
+	// InsertText on a TextBox keeps style-looking input literal.
+	tb.InsertText(" [red](fg:red)")
+	if got := tb.Text(); got != "你a [red](fg:red)" {
+		t.Errorf("literal insert = %q, want %q", got, "你a [red](fg:red)")
 	}
 }

@@ -7,6 +7,9 @@ package widgets
 import (
 	"image"
 	"strings"
+	"unicode"
+
+	rw "github.com/mattn/go-runewidth"
 
 	ui "github.com/gizak/termui/v3"
 )
@@ -102,11 +105,18 @@ func (self *Form) HandleKey(e ui.Event) bool {
 		active.Delete()
 		return true
 	}
-	// Printable runes are typed into the active field; named keys (<F1>,
-	// <C-x>, ...) are never inserted.
-	if e.Type == ui.KeyboardEvent && len(e.ID) == 1 && e.ID[0] >= 32 && e.ID[0] != 127 {
-		active.InsertText(e.ID)
-		return true
+	// Printable characters — including space and non-ASCII runes — are typed
+	// into the active field; named keys (<F1>, <Tab>, <C-x>, ...) and other
+	// control characters are never inserted.
+	if e.Type == ui.KeyboardEvent {
+		if e.ID == "<Space>" {
+			active.InsertText(" ")
+			return true
+		}
+		if r := []rune(e.ID); len(r) == 1 && unicode.IsPrint(r[0]) {
+			active.InsertText(e.ID)
+			return true
+		}
 	}
 	return false
 }
@@ -128,7 +138,8 @@ func (self *Form) Draw(buf *ui.Buffer) {
 
 		field.TextBox.TextStyle = ui.Theme.Paragraph.Text
 		field.TextBox.Border = false
-		field.TextBox.SetRect(self.Inner.Min.X+len(label)+1, yCoordinate, self.Inner.Max.X, yCoordinate+1)
+		labelWidth := rw.StringWidth(label)
+		field.TextBox.SetRect(self.Inner.Min.X+labelWidth-1, yCoordinate, self.Inner.Max.X, yCoordinate+1)
 		field.TextBox.Draw(buf)
 
 		yCoordinate++
