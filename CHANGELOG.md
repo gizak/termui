@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drawn with reverse video); `Form` renders named fields, routes keys to the
   active field, starts unfocused so apps keep `q` for quitting, and submits
   via `OnSubmit` [#34] [#129] [#316]
+- `_examples/table.go` shows how to size table columns, with fixed
+  `ColumnWidths` and with a `ColumnResizer` that follows the terminal width;
+  both fields are now documented [#293]
 
 ### Fixed
 
@@ -237,6 +240,7 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#278]: https://github.com/gizak/termui/issues/278
 [#289]: https://github.com/gizak/termui/pull/289
 [#325]: https://github.com/gizak/termui/issues/325
+[#293]: https://github.com/gizak/termui/issues/293
 [#340]: https://github.com/gizak/termui/pull/340
 [#229]: https://github.com/gizak/termui/issues/229
 [#326]: https://github.com/gizak/termui/issues/326

@@ -22,8 +22,14 @@ Table is like:
 */
 type Table struct {
 	Block
-	Rows            [][]string
-	ColumnWidths    []int
+	Rows [][]string
+
+	// ColumnWidths is the width of each column in terminal cells, not counting
+	// the one-cell gap that follows each column. Set one width per column. To
+	// fill the table exactly, n widths should add up to Inner.Dx() - (n - 1).
+	// If it is empty, all columns share the width equally.
+	ColumnWidths []int
+
 	TextStyle       Style
 	TextWrap        bool
 	RowSeparator    bool
@@ -32,7 +38,9 @@ type Table struct {
 	RowStyles       map[int]Style
 	FillRow         bool
 
-	// ColumnResizer is called on each Draw. Can be used for custom column sizing.
+	// ColumnResizer is called at the start of each Draw. Set ColumnWidths in it
+	// to size columns from the table's current width, Inner.Dx(). Columns with
+	// fixed widths do not need it.
 	ColumnResizer func()
 }
 
