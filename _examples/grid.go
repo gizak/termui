@@ -74,6 +74,8 @@ func main() {
 	termWidth, termHeight := ui.TerminalDimensions()
 	grid.SetRect(0, 0, termWidth, termHeight)
 
+	// The list and gauges together line up with the sparkline, even when
+	// the terminal width is not divisible by four.
 	grid.Set(
 		ui.NewRow(1.0/2,
 			ui.NewCol(1.0/2, slg),

@@ -133,25 +133,18 @@ func (self *Grid) setHelper(item GridItem, parentWidthRatio, parentHeightRatio f
 }
 
 func (self *Grid) Draw(buf *Buffer) {
-	width := float64(self.Dx()) + 1
-	height := float64(self.Dy()) + 1
+	width := float64(self.Dx())
+	height := float64(self.Dy())
 
 	for _, item := range self.Items {
 		entry, _ := item.Entry.(Drawable)
 
-		x := int(width*item.XRatio) + self.Min.X
-		y := int(height*item.YRatio) + self.Min.Y
-		w := int(width * item.WidthRatio)
-		h := int(height * item.HeightRatio)
-
-		if x+w > self.Dx() {
-			w--
-		}
-		if y+h > self.Dy() {
-			h--
-		}
-
-		entry.SetRect(x, y, x+w, y+h)
+		// Round the edges, not the sizes, so adjacent items share a boundary.
+		x1 := self.Min.X + int(RoundFloat64(width*item.XRatio))
+		y1 := self.Min.Y + int(RoundFloat64(height*item.YRatio))
+		x2 := self.Min.X + int(RoundFloat64(width*(item.XRatio+item.WidthRatio)))
+		y2 := self.Min.Y + int(RoundFloat64(height*(item.YRatio+item.HeightRatio)))
+		entry.SetRect(x1, y1, x2, y2)
 
 		entry.Lock()
 		entry.Draw(buf)
