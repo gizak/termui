@@ -1,173 +1,139 @@
 ---
 name: merge
 description: >-
-  Land the current changes in the termui repository (github.com/gizak/termui):
-  commit the working tree to a topic branch, run the project's local checks,
-  open a pull request, wait for every required CI check, and merge into the
-  default branch (master) with a merge commit. Invoke this skill only when the
-  user has explicitly requested merging — via Merge Change, /merge, or words
-  like "land it" or "merge this" — never for review, preparation, running
-  checks, or skill installation.
+  Land explicitly authorized termui changes or an existing PR through reviewed,
+  SHA-pinned CI and a merge commit. Not for review, preparation, or testing.
 disable-model-invocation: true
 metadata:
   delta-action: land
 ---
 
-# merge — land changes in termui
+# Merge into gizak/termui
 
-Carry an explicit merge request through this repository's pull-request
-workflow, ending with the changes merged into `origin/master`.
+Start only on the maintainer's explicit request to land **this change**.
+That request is sufficient; do not ask again for the same scope. Green checks,
+write access and a request for review are not authorization. Never push to the
+default branch, bypass protection, or use `--admin`, squash or rebase merges.
 
-The user's explicit request that invoked this skill is the authority to
-proceed: start the workflow immediately and do not re-ask whether to merge or
-say that you are waiting for a merge request. Stop only for genuine blockers
-(failed or stuck checks, missing authentication, ambiguous conflicts, unclear
-scope) and then clearly report that the changes have **not** merged.
+## 1. Identify the change
 
-Repository rules enforced throughout (see AGENTS.md and CONTRIBUTING.md):
-work happens on a topic branch; `master` is never pushed to directly; every
-required check must pass before merging; merges are merge commits; after
-merging, delete only that PR's branch.
+Inspect `git status --porcelain -b`, `git log --oneline -5`, `git remote -v`
+and `gh repo view gizak/termui --json defaultBranchRef,viewerPermission`.
+Require `origin` to point to `gizak/termui`, authenticated `gh`, and `WRITE`,
+`MAINTAIN` or `ADMIN`. Set `repo=gizak/termui` and `base` to the reported
+default branch (currently `master`). Fetch `origin`.
 
-## Merging an existing PR instead
+- **Existing PR:** resolve its number into `pr` and go to step 3. Do not
+  publish local changes or replace the contributor's branch.
+- **Local changes:** use an isolated topic branch (`fix/…`, `feat/…`, `docs-…`,
+  `chore/…`). Keep concurrent PRs in separate worktrees. Inspect the entire
+  branch diff, stage only intended files, and commit as `type: summary` with
+  issue references. Leave unrelated work and credentials untouched.
 
-If the merge request names an existing PR (number, URL, or branch) rather than
-the current changes, check out that PR's branch (`gh pr checkout <n>`), apply
-the same checks gating below (every required check green on the PR's current
-head commit; no `BLOCKED`, `UNSTABLE`, or `DIRTY` merge state in
-`gh pr view <n> --json mergeStateStatus`), merge with
-`gh pr merge <n> --merge --delete-branch`, and confirm the result the same way
-as step 7. Never bypass review requirements without an explicit user
-instruction.
+## 2. Verify and publish local changes
 
-## 1. Prepare the branch and commits
+Follow [AGENTS.md](../../../AGENTS.md#verify-every-change) on the clean
+committed tree. Require empty `gofmt -l .`, passing `go vet ./...`,
+`go test ./...`, `make smoke` (requires tmux), and individual vet checks
+for changed standalone programs. Verify step 3's evidence before pushing.
+Fix failures and repeat; do not push red.
 
-- Inspect the current state: `git status --porcelain -b` and
-  `git log --oneline -5`.
-- If the checked-out branch is the default branch (`master`), create a topic
-  branch named for the change — `fix/<topic>`, `feat/<topic>`, `docs/<topic>`,
-  or `chore/<topic>`. If already on a suitable topic branch, keep it.
-- Stage the files that belong to this change, including untracked ones it
-  needs (tests, `_repro/<issue>/main.go`, `docs/fixes/` GIFs, changelog,
-  docs). Leave unrelated local edits and generated junk unstaged. Never
-  commit credentials or secret-bearing files.
-- Commit with the `type: summary` convention (`fix:`, `feat:`, `docs:`,
-  `chore:`, `refactor:` — see `git log`). Reference the issue in the body
-  (`Fixes #123`) when there is one.
+Push only the topic branch (`git push -u origin HEAD:refs/heads/<topic>`).
+Use `.github/pull_request_template.md`, a `type: summary` title, `Fixes #…`
+where applicable and SHA-pinned recording links. Check only verified boxes.
+Create the PR with `gh pr create -R "$repo" --base "$base" --head <topic>
+--title <title> --body-file <file>` and record its number in `pr`.
 
-## 2. Local verification — all must pass before pushing
+## 3. Freeze and review the candidate (both paths)
 
-Run all four gates (AGENTS.md "Verify every change"; same steps as
-`.github/workflows/ci.yml`):
+Read the PR's state, target, source, head SHA, title and body together:
 
 ```sh
-gofmt -l .        # must print nothing
-go vet ./...
-go test ./...
-make smoke        # scripts/smoke.sh: all examples in tmux; run even for library-only changes
+gh pr view "$pr" -R "$repo" --json state,isDraft,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository,title,body
 ```
 
-- `./...` silently skips `_examples/`, `_test/`, and `_repro/`. If you touched
-  files there, also run `go vet <file>` on each touched file (CI compiles every
-  one; see the "Compile examples" step in `.github/workflows/ci.yml`).
-- `make smoke` needs `tmux`. If tmux is missing, report the blocker and stop —
-  do not push claiming green.
-- Fix any failure and commit the fix before pushing; never push red.
+Require an open, non-draft PR targeting `$base`. Record `headRefOid` as
+`sha`, `baseRefOid` as `base_sha` and `headRefName` as `topic`. For a local
+PR, require the published head to match the commit verified in step 2.
 
-## 3. Bug-fix artifacts (only when the change fixes a bug)
+```sh
+git fetch origin "$base" "refs/pull/$pr/head"
+git rev-parse "origin/$base"
+git merge-base --is-ancestor "$base_sha" "$sha"
+git diff --stat "$base_sha" "$sha"
+git diff "$base_sha" "$sha"
+```
 
-Skip for docs, chore, and refactor changes. Per AGENTS.md and CONTRIBUTING.md:
+Require the fetched base to equal `base_sha` and the ancestry check to pass.
+Review **every changed path and the actual diff** against the authorized
+request, not the branch name or PR title. Account for missing files as well
+as unexpected additions. Check out the exact SHA in an isolated clean
+worktree for existing PRs and run the local checks from step 2 there.
 
-- A golden-buffer test covers the fix (house style, `widgets/list_test.go`) and
-  passes — it already ran in `go test ./...`.
-- `_repro/<issue>/main.go` exists: an `//go:build ignore` program with the
-  exact recording command in its header comment.
-- `docs/fixes/<issue>/before_after.gif` exists.
-- View the GIF as an image. The bug must be visible on the BEFORE side and the
-  fix on the AFTER side; a panic trace on the BEFORE side is good evidence. If
-  this session cannot view images, report the GIF as "present but visually
-  unverified" — never claim visual verification that did not happen. If the
-  GIF shows the wrong thing, re-record it with `internal/cmd/beforeafter`
-  using the command from the repro's header; never hand-edit a GIF.
-- `CHANGELOG.md` has an entry under `## [Unreleased]` for user-visible
-  changes, with `[#issue]` link references (Keep a Changelog style).
+- User-visible changes need `CHANGELOG.md` under **Unreleased** with issue links.
+- Widget output needs a golden-buffer test: verify red on the base with the
+  test applied, green on the candidate.
+- Bug fixes require that test, `_repro/<issue>/main.go` with its recording
+  command and `docs/fixes/<issue>/before_after.gif`. Verify the link resolves
+  to the candidate's recording. Regenerate from the reviewed command and
+  watch the comparison. A BEFORE panic is valid. If unable to verify, report
+  the gap and stop. Re-record incorrect GIFs; never hand-edit them.
 
-## 4. Push and open the PR
+**Candidate changed?** Discard stale results. For a behind branch you own,
+merge `origin/$base` on the topic branch, resolve only unambiguous conflicts,
+repeat local verification and push normally. Never force-push a replacement
+tree. Restart step 3 on any head or base change. For a fork needing updates,
+ask its author. Stop for changed scope, ambiguous conflicts or unrelated work.
 
-- Confirm the destination at run time:
-  `gh repo view --json defaultBranchRef -q .defaultBranchRef`. It is `master`
-  today (CONTRIBUTING.md's mention of `main` is stale); target the branch this
-  command reports, not a hard-coded guess.
-- Push: `git push -u origin <branch>`.
-- Build the PR body from `.github/pull_request_template.md`: a `## Summary`
-  (what and why, with `Fixes #123` when applicable) and the `## Checklist` with
-  boxes ticked only for what was actually verified. Then:
+## 4. Wait for CI and merge the reviewed SHA
 
-  ```sh
-  gh pr create --title "fix: summary" --body-file /tmp/pr-body.md --base <default-branch>
-  ```
+Wait with `gh pr checks "$pr" -R "$repo" --watch`. Allow time for checks to
+appear. Inspect `gh pr checks "$pr" -R "$repo" --json workflow,event,name,state,link`:
+require `CI passed` from the `CI` pull_request run in `SUCCESS`, plus success
+for all other required checks. A missing, skipped, cancelled, failing or
+unverifiable check is not approval. After about 30 minutes pending, report the
+Actions link and stop. Fix attributable failures on your own branch and restart
+verification; report infrastructure or contributor failures without bypassing.
 
-  The title follows the same `type: summary` convention as the commit.
-- If PR creation fails for authentication or permission reasons, stop and
-  report; do not work around the gate.
+Immediately re-read step 3's PR fields plus `mergeStateStatus`. Require
+`CLEAN`, unchanged head, base, target, scope and evidence, and the same
+maintainer authorization. If anything changed, repeat verification. Use the
+**originally reviewed** SHA, never a fresh lookup as the merge argument:
 
-## 5. Wait for required checks — merge only on all green
+```sh
+gh pr merge "$pr" -R "$repo" --merge --match-head-commit "$sha"
+```
 
-- The required set comes from `.github/workflows/ci.yml`: nine "Build & test"
-  matrix jobs (Linux, macOS, Windows × Go 1.19/stable), `gofmt`, and "Example
-  smoke test (tmux)", plus any checks GitHub marks required.
-- Right after opening the PR, checks may not be reported yet: re-run
-  `gh pr checks <number>` after a minute until they appear, then wait with
-  `gh pr checks <number> --watch` (non-interactive; exits non-zero if any
-  check fails).
-- Merge only when every required check has concluded successfully on this
-  PR's head commit. Pending, failing, missing, or unverifiable checks ⇒ do
-  not merge. Starting checks, assuming they will pass, or seeing only some
-  pass is not enough.
-- If checks are still pending after roughly 30 minutes, stop and report the
-  state with the PR's Actions link — the changes are not merged.
-- A check that failed because of the change: fix it, commit, push; the checks
-  restart; wait again. A failure that looks unrelated or like CI
-  infrastructure: stop and report — do not guess or bypass.
+## 5. Verify landing before cleanup
 
-## 6. Merge
+Even on a CLI error, query `gh pr view "$pr" -R "$repo" --json state,mergeCommit`
+before retrying or reporting failure. If `MERGED`, record `mergeCommit.oid`
+as `merge`. Require all of the following:
 
-- Verify merge rights once:
-  `gh repo view --json viewerPermission -q .viewerPermission` must be `ADMIN`,
-  `MAINTAIN`, or `WRITE`. AGENTS.md permits merging only with the maintainer's
-  explicit go for that specific merge; the user's request that invoked this
-  skill is that go. Without merge rights, stop and report.
-- Merge with a merge commit, matching the repository's history (`git log`):
+```sh
+git fetch origin "$base"
+test "$(git rev-parse "$merge^1")" = "$base_sha"
+test "$(git rev-parse "$merge^2")" = "$sha"
+git merge-base --is-ancestor "$merge" "origin/$base"
+git diff --exit-code "$sha" "$merge" --
+```
 
-  ```sh
-  gh pr merge <number> --merge --delete-branch
-  ```
+Since the candidate contained the current base, the merged tree must match
+it exactly, including evidence. On mismatch, stop and report **merged,
+verification failed**; do not retry, delete branches or revert automatically.
 
-  `--delete-branch` removes exactly this PR's branch, remote and local, as
-  AGENTS.md requires. Do not use `--squash` or `--rebase`.
+Delete only this PR's topic branch, never a fork, shared branch or a branch
+with another open PR. Guard remote deletion against new commits:
 
-## 7. Confirm the result
+```sh
+git push --force-with-lease="refs/heads/$topic:$sha" origin --delete "$topic"
+```
 
-- `gh pr view <number> --json state,mergeCommit` reports `state: MERGED`.
-- `git fetch origin` then `git log origin/master --oneline -3` shows the merge
-  commit, with the PR number in its subject.
-- Report: PR number, merge commit SHA, final check summary, branch deletion.
-- If any step above stopped, report that the changes have **not** merged, the
-  blocking reason, and the next concrete step.
+Verify remote absence with `git ls-remote --heads origin "refs/heads/$topic"`.
+Remove a matching local branch only if safe with `git branch -d`; preserve
+other worktrees and new commits. Cleanup failure is **merged, cleanup pending**.
 
-## Conflicts
-
-- If the branch conflicts with the default branch: `git fetch origin`, then
-  `git merge origin/master` (or rebase) locally. Resolve automatically only
-  when the intended result is clearly this change; keep unrelated work
-  intact. Re-run the local gates in step 2 before pushing; the checks restart.
-- Ambiguous conflicts, resolutions that would overwrite someone else's work,
-  or destructive fixes: stop and ask, listing the conflicted files.
-
-## Blockers
-
-Stop and report — changes not merged — on any of: no or invalid `gh`
-authentication (`gh auth status`), missing `tmux` for `make smoke`, failing
-or stuck required checks, unresolved or ambiguous conflicts, missing merge
-rights, or unclear/contradictory scope. Every stop names the blocker and the
-next concrete step.
+Report the PR, reviewed SHA, merge SHA, check summary, verification and cleanup.
+Report post-merge `gh run list -R "$repo" --event push --commit "$merge"`
+separately. For any blocker, state the actual merge status (unknown if not
+verifiable), reason and next step.

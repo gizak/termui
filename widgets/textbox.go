@@ -8,6 +8,8 @@ import (
 	"image"
 	"strings"
 
+	rw "github.com/mattn/go-runewidth"
+
 	. "github.com/gizak/termui/v3"
 )
 
@@ -32,9 +34,10 @@ func NewTextBox() *TextBox {
 	}
 }
 
-// SetText replaces the content and puts the cursor at the end.
+// SetText replaces the content and puts the cursor at the end. The string is
+// literal: style tags like [red](fg:red) are shown as typed, never parsed.
 func (self *TextBox) SetText(s string) {
-	self.cells = ParseStyles(s, self.TextStyle)
+	self.cells = RunesToStyledCells([]rune(s), self.TextStyle)
 	self.cursor = len(self.cells)
 }
 
@@ -47,9 +50,9 @@ func (self *TextBox) Text() string {
 	return out.String()
 }
 
-// InsertText inserts s at the cursor and moves the cursor past it.
+// InsertText inserts s literally at the cursor and moves the cursor past it.
 func (self *TextBox) InsertText(s string) {
-	inserted := ParseStyles(s, self.TextStyle)
+	inserted := RunesToStyledCells([]rune(s), self.TextStyle)
 	cells := make([]Cell, 0, len(self.cells)+len(inserted))
 	cells = append(cells, self.cells[:self.cursor]...)
 	cells = append(cells, inserted...)
@@ -103,7 +106,7 @@ func (self *TextBox) Draw(buf *Buffer) {
 			cell.Style.Modifier |= self.CursorStyle
 		}
 		buf.SetCell(cell, image.Pt(xCoordinate, self.Inner.Min.Y))
-		xCoordinate++
+		xCoordinate += rw.RuneWidth(cell.Rune)
 	}
 	if self.cursor >= len(self.cells) && xCoordinate < self.Inner.Max.X {
 		// Cursor past the end: draw a reverse-video space.

@@ -11,23 +11,24 @@ passes for "it works".
 
 ## Verify every change
 
-Run the rungs that apply, locally, before opening a PR. CI re-runs all of them.
+Run the applicable checks locally before opening a PR. CI tests the proposed
+merge; it cannot judge whether the regression test or recording proves the fix.
 
 1. `gofmt -l .` must print nothing; `go vet ./...`; `go test ./...`.
 2. **Golden-buffer test** for anything that changes widget output. House
    style: compare the `Buffer` a widget draws against an expected one (see
    `widgets/list_test.go`). The test must fail on `master` and pass on your
    branch — red/green, or it is not evidence.
-3. **`make smoke`** — all 16 examples run in tmux: each must render its
+3. **`make smoke`** — all examples run in tmux: each must render its
    expected text, quit on `q`, and exit 0. This is the exact script CI runs in
    the `Example smoke test (tmux)` job, so local green predicts CI green. Run
    it for library-only changes too; it has caught regressions unit tests
    missed.
 4. **Bug fixes** additionally produce the repro and recording below.
 
-`./...` silently skips `_examples/` and `_repro/` (leading underscore). CI
-type-checks every file in both explicitly — do not move or rename those
-directories, and do not add build tags that would hide them.
+`./...` skips `_examples/`, `_test/` and `_repro/`. Run `go vet <file>` on
+each changed Go file there. CI checks these programs explicitly; preserve
+their paths and build tags.
 
 ## Bug fixes come with a test, a repro, and a recording
 
@@ -36,7 +37,8 @@ Three artifacts, no exceptions:
 - the golden-buffer test from rule 2,
 - `_repro/<issue>/main.go` — an `//go:build ignore` program that reproduces
   the bug, with the exact recording command in its header comment,
-- `docs/fixes/<issue>/before_after.gif`, linked from the PR description.
+- `docs/fixes/<issue>/before_after.gif`, linked from the PR description
+  using the contributor's repository and commit SHA, not a branch name.
 
 The GIF is recorded with `internal/cmd/beforeafter`, which runs both builds
 side by side in tmux and drives them with the same keys:
@@ -71,9 +73,14 @@ signal; with `remain-on-exit on`, `#{pane_dead_status}` is the exit status.
 
 ## Process rules
 
-- Work on a branch (`fix/…`, `feat/…`, `docs/…`), open a PR, and wait for all
-  checks. Never push to `master`, and never merge without the maintainer's
-  explicit go for that specific merge.
+- Use a separate worktree per concurrent PR and a topic branch (`fix/…`,
+  `feat/…`, `docs-…`, `chore/…`). Never push to `master`.
+- Open a PR following [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests).
+  Merge only with the maintainer's explicit go for that specific change.
+  Follow the [merge skill](.agents/skills/merge/SKILL.md) for an authorized
+  merge: review the exact diff, require `CI passed` and all other required
+  checks, and pin the merge to the reviewed head SHA. Restart verification
+  if the candidate changes.
 - User-visible changes add a `CHANGELOG.md` entry under **Unreleased** with
   `[#issue]` link references.
 - Examples must stay quit-able with `q`. If an example's on-screen title

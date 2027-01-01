@@ -23,31 +23,36 @@ func main() {
 	defer ui.Close()
 
 	l := widgets.NewList()
-	l.Title = "List"
+	l.Title = "Autoscroll (wrap: on, w toggles)"
 	l.Rows = []string{
 		"[0] github.com/gizak/termui/v3",
-		"[1] [你好，世界](fg:blue)",
+		"[1] [你好，世界](fg:blue) — a long log line that wraps across multiple rows when wrap is on",
 		"[2] [こんにちは世界](fg:red)",
 	}
 	l.TextStyle = ui.NewStyle(ui.ColorYellow)
-	l.WrapText = false
-	l.SetRect(0, 0, 25, 8)
+	// Wrap long log rows instead of truncating them by N characters yourself (#325).
+	l.WrapText = true
+	l.SetRect(0, 0, 46, 12)
+	l.ScrollBottom() // start following the newest row
 
 	ui.Render(l)
 
 	previousKey := ""
 	tick := time.NewTicker(1 * time.Second)
 	uiEvents := ui.PollEvents()
-	counter := 3
+	counter := 2
 	for {
 		select {
 		case <-tick.C:
+			wasAtBottom := l.SelectedRow >= len(l.Rows)-1
 			counter++
-			lenRows := len(l.Rows)
-			l.Rows = append(l.Rows, fmt.Sprintf("[%d] New element", counter))
+			l.Rows = append(l.Rows, fmt.Sprintf("[%d] New log line %d — long enough to wrap across several lines in the list", counter, counter))
 
-			if l.SelectedRow == lenRows-1 {
-				l.ScrollPageDown()
+			// Follow the tail only if the user was already at the bottom, and
+			// scroll by row selection (ScrollBottom) so wrapped line heights are
+			// accounted for by List.Draw — not by ScrollPageDown.
+			if wasAtBottom {
+				l.ScrollBottom()
 			}
 			ui.Render(l)
 
@@ -55,6 +60,13 @@ func main() {
 			switch e.ID {
 			case "q", "<C-c>":
 				return
+			case "w":
+				l.WrapText = !l.WrapText
+				if l.WrapText {
+					l.Title = "Autoscroll (wrap: on, w toggles)"
+				} else {
+					l.Title = "Autoscroll (wrap: off, w toggles)"
+				}
 			case "j", "<Down>":
 				l.ScrollDown()
 			case "k", "<Up>":
