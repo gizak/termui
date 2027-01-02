@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Paragraph.AutoScroll` keeps the last lines of overflowing text visible, so
+  appended lines stay in view [#125]
 - `Table.ColumnSeparator` hides the │ between columns; cells keep their
   positions so `ColumnWidths` keep their meaning, and with `FillRow` the
   blank separator cell carries the row background [#319] [#246] [#252] [#278]
@@ -253,3 +255,4 @@ meantime and a tooling overhaul; there are no breaking API changes.
 [#327]: https://github.com/gizak/termui/pull/327
 [#288]: https://github.com/gizak/termui/pull/288
 [#212]: https://github.com/gizak/termui/issues/212
+[#125]: https://github.com/gizak/termui/issues/125
