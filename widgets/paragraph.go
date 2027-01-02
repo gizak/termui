@@ -19,6 +19,10 @@ type Paragraph struct {
 	// TabWidth is the column width of a tab stop in Text. 0 means
 	// DefaultTabWidth.
 	TabWidth int
+
+	// AutoScroll shows the last lines of Text when it overflows the
+	// widget's height, so appended lines stay visible.
+	AutoScroll bool
 }
 
 func NewParagraph() *Paragraph {
@@ -39,7 +43,12 @@ func (self *Paragraph) Draw(buf *Buffer) {
 
 	rows := SplitCells(cells, '\n')
 
-	for y, row := range rows {
+	start := 0
+	if self.AutoScroll && self.Inner.Dy() > 0 && len(rows) > self.Inner.Dy() {
+		start = len(rows) - self.Inner.Dy()
+	}
+
+	for y, row := range rows[start:] {
 		if y+self.Inner.Min.Y >= self.Inner.Max.Y {
 			break
 		}
